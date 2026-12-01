@@ -29,7 +29,7 @@ export const SCHEDULE: ScheduleItem[] = [
     endDate: WEDDING.date,
     end: "13:30",
     venue: VENUE_FULL_NAME,
-    note: "We\u2019re tying the knot!",
+    note: "We\u2019re tying the knot! Guests, please arrive by 12.30PM.",
   },
   { id: "photo-time", name: "Photo Time!", date: WEDDING.date, start: "13:30", endDate: WEDDING.date, end: "15:00", venue: VENUE_FULL_NAME },
   { id: "wedding-reception", name: "Wedding Reception", date: WEDDING.date, start: "15:00", endDate: WEDDING.date, end: "19:00", venue: VENUE_FULL_NAME },

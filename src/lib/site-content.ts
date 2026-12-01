@@ -266,8 +266,9 @@ export const QA: Array<{ q: string; a?: string; kind?: "deadline" | "contact" }>
   },
   {
     q: "What should I wear?",
-    a: "Come dressed in your best and most comfortable to dance the night away. You can wear any colour you want except white.",
+    a: "Come dressed in your best and most comfortable to dance the night away. You can wear any colour you want except white, beige, ivory or cream.",
   },
+  { q: "What time should I arrive?", a: "Please arrive by 12.30PM so you’re settled before the ceremony begins at 1.00PM." },
   {
     q: "What kind of shoes should I wear (or steer clear of)?",
     a: "Ladies, just a quick heads up: please steer clear of stiletto heels. There are plenty of grassy and uneven spots to cross, so block heels or sandals are your safest bet. We don\u2019t want anyone spoiling their lovely shoes or twisting an ankle.",
