@@ -157,7 +157,7 @@ export function pickRecipients(parties: Party[], rsvps: Array<{ guest_id: string
 
 // ---------- the standard messages ----------
 
-const ITEMS = "• Where to Stay\n• Registry\n• Add To Calendar\n• View Complete Schedule\n• Get Directions\n• Q&A\n• Update / Edit RSVP";
+const ITEMS = "• Where to Stay\n• Gift Registry\n• Add To Calendar\n• View Complete Schedule\n• Get Directions\n• Q&A\n• Update / Edit RSVP";
 const ARRIVE = "Please arrive by *12.30PM*.";
 
 export const DEFAULT_MESSAGES: CountdownDraft[] = [
