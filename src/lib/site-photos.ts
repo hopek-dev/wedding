@@ -37,7 +37,7 @@ export const SLOTS: SlotDef[] = [
   { id: "hero-our-london", group: H, label: "Our London", page: "/our-london", src: "/site/tower-bridge-wide.webp", width: 1448, height: 1086, focus: { x: 40, y: 10 }, alt: "Vanessa and Hope in front of Tower Bridge at night" },
   { id: "hero-places-to-stay", group: H, label: "Places to Stay", page: "/places-to-stay", src: "/site/venue.webp", width: 1000, height: 667, focus: { x: 50, y: 42 }, alt: "Mulberry House across the lake" },
   { id: "hero-qa", group: H, label: "Q & A", page: "/qa", src: "/site/palms.webp", width: 1407, height: 1118, focus: { x: 50, y: 30 }, alt: "Vanessa and Hope laughing together on a palm-lined beach" },
-  { id: "hero-gift-list", group: H, label: "Gift List", page: "/gift-list", src: "/site/lake.webp", width: 1640, height: 959, focus: { x: 38, y: 40 }, alt: "Vanessa and Hope laughing by the lake" },
+  { id: "hero-gift-list", group: H, label: "Gift Registry", page: "/gift-list", src: "/site/lake.webp", width: 1640, height: 959, focus: { x: 38, y: 40 }, alt: "Vanessa and Hope laughing by the lake" },
   { id: "hero-rsvp", group: H, label: "RSVP (also each guest's personal RSVP page)", page: "/rsvp", src: "/site/kiss.webp", width: 1536, height: 864, focus: { x: 50, y: 0 }, alt: "Hope kissing Vanessa on the cheek as she smiles" },
 
   { id: "story-band-1", group: P, label: "Our Story: first photo between the paragraphs", page: "/our-story", src: "/site/seaside.webp", width: 1500, height: 844, focus: { x: 30, y: 0 }, alt: "Vanessa and Hope by the sea" },
@@ -52,7 +52,7 @@ export const SLOTS: SlotDef[] = [
   { id: "stay-premier-inn-harlow", group: P, label: "Places to Stay: Premier Inn Harlow East", page: "/places-to-stay", src: "/site/premier-inn.webp", width: 900, height: 500, focus: { x: 40, y: 50 }, alt: "Premier Inn Harlow East" },
   { id: "stay-ivy-hill", group: P, label: "Places to Stay: Ivy Hill Hotel", page: "/places-to-stay", src: "/site/ivy-hill.webp", width: 720, height: 405, focus: { x: 45, y: 45 }, alt: "Ivy Hill Hotel and its entrance" },
   { id: "london-experiences", group: P, label: "Our London: photo across the page, at the bottom (under Experiences)", page: "/our-london", src: "/site/experiences.webp", width: 1152, height: 768, focus: { x: 50, y: 40 }, alt: "Vanessa and Hope in green cloaks at a live experience" },
-  { id: "gift-honeymoon", group: P, label: "Gift List: honeymoon thumbnail", page: "/gift-list", src: "/site/honeymoon.webp", width: 1448, height: 1086, focus: { x: 50, y: 40 }, alt: "Vanessa and Hope on a boat in the sea" },
+  { id: "gift-honeymoon", group: P, label: "Gift Registry: honeymoon thumbnail", page: "/gift-list", src: "/site/honeymoon.webp", width: 1448, height: 1086, focus: { x: 50, y: 40 }, alt: "Vanessa and Hope on a boat in the sea" },
 
   { id: "invite-painting", group: I, label: "Invitation: the painting on the card (also in the WhatsApp preview)", page: "/rsvp/preview", src: "/couple/venue-watercolor.webp", width: 1000, height: 750, focus: { x: 50, y: 50 }, alt: "Watercolour painting of Mulberry House" },
 ];

@@ -10,7 +10,7 @@ const PAGES = [
   { href: "/our-london", name: "Our London", hint: "Our favourite places in the city" },
   { href: "/qa", name: "Q & A", hint: "Dress code, parking, weather and more" },
   { href: "/our-story", name: "Our Story", hint: "How it all began" },
-  { href: "/gift-list", name: "Gift List", hint: "Contribute to our honeymoon, if you'd like to" },
+  { href: "/gift-list", name: "Gift Registry", hint: "Choose a gift, or contribute to our honeymoon" },
 ] as const;
 
 export function ExploreSite({ className = "" }: { className?: string }) {

@@ -5,14 +5,14 @@ import { Container, PageShell, pill } from "@/components/site/page-shell";
 import { Reveal } from "@/components/site/reveal";
 import { GIFTS } from "@/lib/site-content";
 
-export const metadata = { title: "Gift List" };
+export const metadata = { title: "Gift Registry" };
 export const revalidate = 120;
 
 export default async function GiftListPage() {
   const rows = await getSitePhotos();
   const honeymoon = resolvePhoto("gift-honeymoon", rows);
   return (
-    <PageShell title="Gift List" hero={resolvePhoto("hero-gift-list", rows)}>
+    <PageShell title="Gift Registry" hero={resolvePhoto("hero-gift-list", rows)}>
       {/* the honeymoon: a thumbnail photo to the left of the message and the button */}
       <Container wide className="py-14 sm:py-20">
         <Reveal>
@@ -30,7 +30,7 @@ export default async function GiftListPage() {
                   <span className="text-[11px] font-light opacity-80">Pay by bank or card (Monzo)</span>
                 </a>
                 <a href={GIFTS.registryUrl} target="_blank" rel="noopener noreferrer" className={`${pill} !h-auto flex-col gap-0.5 !bg-[#7d7f52] px-5 py-3 !text-[#ffffec]`}>
-                  <span>Choose from our gift list</span>
+                  <span>Choose from our gift registry</span>
                   <span className="text-[11px] font-light opacity-80">Opens on MyRegistry</span>
                 </a>
               </div>

@@ -238,7 +238,7 @@ export const GIFTS = {
   // Our MyRegistry gift list. MyRegistry blocks being embedded in a page (X-Frame-Options), so the site links out to it.
   registryUrl: "https://www.myregistry.com/giftlist/vanessahope-wedding-gifts",
   message:
-    "Your presence is the best gift we could ask for! But if you’re feeling generous, you can contribute towards our honeymoon or choose something from our gift list :)",
+    "Your presence is the best gift we could ask for! But if you’re feeling generous, you can contribute towards our honeymoon or choose something from our gift registry :)",
   // Where cash gifts go: a Monzo link that works for everyone. It doesn't report back to this site; the gifts show
   // up in the Monzo account.
   monzoUrl: "https://monzo.me/vanessahaughton?h=fVwWDt&account_type=personal",
@@ -295,7 +295,7 @@ export const NAV = [
   { label: "Our London", href: "/our-london" },
   { label: "Places to Stay", href: "/places-to-stay" },
   { label: "Q & A", href: "/qa" },
-  { label: "Gift List", href: "/gift-list" },
+  { label: "Gift Registry", href: "/gift-list" },
   { label: "RSVP", href: "/rsvp" },
 ] as const;
 
