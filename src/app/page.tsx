@@ -3,6 +3,8 @@ import { listEvents } from "@/app/actions/events";
 import { listGuestsWithRsvps } from "@/app/actions/guests";
 import { listBudgetItems } from "@/app/actions/budget";
 import { listTasks } from "@/app/actions/tasks";
+import { loadCountdown } from "@/app/actions/countdown";
+import { buildParties, messageState, pickRecipients } from "@/lib/countdown";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { formatDateTime, formatGBP } from "@/lib/format";
@@ -11,7 +13,7 @@ import { categoryTotals, guestCountsByEvent, resolvedEstimatedCost, totalVarianc
 import { totalUnnamed } from "@/lib/party";
 import { tagSplit } from "@/lib/tag-split";
 import { CategoryBarChart } from "@/components/budget/category-bar-chart";
-import { Landmark, UtensilsCrossed, Ship, MapPin, TrendingUp, TrendingDown } from "lucide-react";
+import { Landmark, UtensilsCrossed, Ship, MapPin, MessageCircle, TrendingUp, TrendingDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +31,24 @@ export default async function DashboardPage() {
     listBudgetItems(),
     listTasks(),
   ]);
+
+  // Countdown messages whose date has come and that still have guests to message.
+  // If the countdown tables aren't set up yet, the dashboard simply shows nothing here.
+  const countdown = await loadCountdown();
+  const dueMessages = countdown.ok
+    ? (() => {
+        const d = countdown.data;
+        const parties = buildParties(d.guests);
+        const sentSet = new Set(d.sends.map((s) => `${s.message_id}:${s.guest_id}`));
+        return d.messages
+          .map((m) => {
+            const send = pickRecipients(parties, d.rsvps, m.audience).send;
+            const left = send.filter((p) => !sentSet.has(`${m.id}:${p.host.id}`)).length;
+            return { m, left, state: messageState(m, d.today, { total: send.length, sent: send.length - left }) };
+          })
+          .filter((r) => r.state === "due");
+      })()
+    : [];
 
   const ceremony = events.find((e) => e.event_key === "ceremony");
   const daysToGo = ceremony?.starts_at
@@ -96,6 +116,23 @@ export default async function DashboardPage() {
           Town hall ceremony, restaurant reception, and a boat party — here&apos;s where things stand.
         </p>
       </div>
+
+      {dueMessages.length > 0 && (
+        <Link
+          href="/countdown"
+          className="flex items-center gap-3 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 transition-colors hover:bg-amber-100"
+        >
+          <MessageCircle className="size-5 shrink-0" />
+          <span>
+            <span className="font-medium">
+              {dueMessages.length === 1 ? "A countdown message is" : `${dueMessages.length} countdown messages are`} ready to send
+            </span>
+            <span className="block">
+              {dueMessages.map((r) => `${r.m.title} (${r.left} guest${r.left === 1 ? "" : "s"} to go)`).join(", ")}
+            </span>
+          </span>
+        </Link>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         {events.map((event) => {
