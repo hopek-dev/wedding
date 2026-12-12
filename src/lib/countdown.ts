@@ -18,7 +18,7 @@ export const AUDIENCES: Array<{ value: Audience; label: string }> = [
 ];
 
 // The pages a message can point guests to. "rsvp" is each guest's own link.
-export const LINK_KEYS = ["rsvp", "schedule", "gifts", "faq", "travel", "stay", "story"] as const;
+export const LINK_KEYS = ["rsvp", "schedule", "gifts", "faq", "travel", "stay", "story", "reminder"] as const;
 export type LinkKey = (typeof LINK_KEYS)[number];
 
 export const LINKS: Record<LinkKey, { label: string; path: string; blurb: string }> = {
@@ -29,7 +29,21 @@ export const LINKS: Record<LinkKey, { label: string; path: string; blurb: string
   travel: { label: "Getting there", path: "/travel", blurb: "Directions, trains and parking" },
   stay: { label: "Places to stay", path: "/places-to-stay", blurb: "Hotels and rooms nearby" },
   story: { label: "Our story", path: "/our-story", blurb: "How it all began" },
+  reminder: { label: "Reminder page", path: "/reminder", blurb: "One page with the schedule, gift list, directions, RSVP and more" },
 };
+
+// The reminder page each countdown message points to. The stage is part of its address so the WhatsApp preview can read
+// "Three Month Reminder!"; a message with some other timing gets the plain "Reminder!".
+export const STAGES = [
+  { days: 90, slug: "3-months", label: "Three Month" },
+  { days: 60, slug: "2-months", label: "Two Month" },
+  { days: 30, slug: "1-month", label: "One Month" },
+  { days: 14, slug: "2-weeks", label: "Two Week" },
+  { days: 7, slug: "1-week", label: "One Week" },
+  { days: 2, slug: "2-days", label: "Two Day" },
+] as const;
+export const stageSlug = (daysBefore: number | null | undefined) => STAGES.find((x) => x.days === daysBefore)?.slug ?? "update";
+export const stageLabel = (slug: string) => STAGES.find((x) => x.slug === slug)?.label ?? null;
 
 export interface CountdownMessage {
   id: string;
@@ -143,20 +157,17 @@ export function pickRecipients(parties: Party[], rsvps: Array<{ guest_id: string
 
 // ---------- the standard messages ----------
 
-const SIGN_OFF = "\n\nWith love,\nVanessa & Hope";
-const LINKS_LEAD = "Everything you need is here:";
-const ARRIVE = "Please arrive by *12.30PM* so you're settled before the ceremony begins at 1.00PM.";
-// Every message is the same shape: the days to go as the heading, a few warm lines, then the four pages guests need.
-const FOUR: LinkKey[] = ["schedule", "gifts", "rsvp", "faq"];
+const ITEMS = "• Where to Stay\n• Registry\n• Add To Calendar\n• View Complete Schedule\n• Get Directions\n• Q&A\n• Update / Edit RSVP";
+const ARRIVE = "Please arrive by *12.30PM*.";
 
 export const DEFAULT_MESSAGES: CountdownDraft[] = [
-  { title: "3 months to go", days_before: 90, body: "*{days} to go!*\n\nDear {first_name},\n\nWe're counting down to {date} at Mulberry House, and we can't wait to celebrate with you.\n\n" + LINKS_LEAD + SIGN_OFF },
-  { title: "2 months to go", days_before: 60, body: "*{days} to go!*\n\nDear {first_name},\n\nIt's getting closer! " + ARRIVE + "\n\n" + LINKS_LEAD + SIGN_OFF },
-  { title: "1 month to go", days_before: 30, body: "*{days} to go!*\n\nDear {first_name},\n\nOne month until we celebrate together. " + ARRIVE + "\n\n" + LINKS_LEAD + SIGN_OFF },
-  { title: "2 weeks to go", days_before: 14, body: "*{days} to go!*\n\nDear {first_name},\n\nNearly time! " + ARRIVE + "\n\n" + LINKS_LEAD + SIGN_OFF },
-  { title: "1 week to go", days_before: 7, body: "*{days} to go!*\n\nDear {first_name},\n\nOnly a week now. " + ARRIVE + "\n\n" + LINKS_LEAD + SIGN_OFF },
-  { title: "2 days to go", days_before: 2, body: "*{days} to go!*\n\nDear {first_name},\n\nWe can hardly wait to see you. " + ARRIVE + "\n\n" + LINKS_LEAD + SIGN_OFF },
-].map((m) => ({ ...m, send_on: null, links: FOUR, audience: "not_declined" as const, enabled: true }));
+  { title: "3 months to go", days_before: 90, body: "🔔 *Three Month Reminder!*\n\nDear {first_name},\n\n*{days} to go!* See details of:\n\n" + ITEMS + "\n\nTap here for everything:" },
+  { title: "2 months to go", days_before: 60, body: "🔔 *Two Month Reminder!*\n\nDear {first_name},\n\n*{days} to go!* " + ARRIVE + " See details of:\n\n" + ITEMS + "\n\nTap here for everything:" },
+  { title: "1 month to go", days_before: 30, body: "🔔 *One Month Reminder!*\n\nDear {first_name},\n\n*{days} to go!* " + ARRIVE + " See details of:\n\n" + ITEMS + "\n\nTap here for everything:" },
+  { title: "2 weeks to go", days_before: 14, body: "🔔 *Two Week Reminder!*\n\nDear {first_name},\n\n*{days} to go!* " + ARRIVE + " See details of:\n\n" + ITEMS + "\n\nTap here for everything:" },
+  { title: "1 week to go", days_before: 7, body: "🔔 *One Week Reminder!*\n\nDear {first_name},\n\n*{days} to go!* " + ARRIVE + " See details of:\n\n" + ITEMS + "\n\nTap here for everything:" },
+  { title: "2 days to go", days_before: 2, body: "🔔 *Two Day Reminder!*\n\nDear {first_name},\n\n*{days} to go!* " + ARRIVE + " See details of:\n\n" + ITEMS + "\n\nTap here for everything:" },
+].map((m) => ({ ...m, send_on: null, links: ["reminder"] as LinkKey[], audience: "not_declined" as const, enabled: true }));
 
 // ---------- writing a message ----------
 
@@ -174,19 +185,24 @@ function fill(template: string, vars: Record<string, string>) {
   return out.trim();
 }
 
-export function linkUrl(key: LinkKey, host: Pick<PartyGuest, "rsvp_token">, origin: string) {
+export function linkUrl(key: LinkKey, host: Pick<PartyGuest, "rsvp_token">, origin: string, daysBefore?: number | null) {
+  if (key === "reminder") return `${origin}/reminder/${host.rsvp_token}/${stageSlug(daysBefore)}`;
   return key === "rsvp" ? `${origin}/rsvp/${host.rsvp_token}` : `${origin}${LINKS[key].path}`;
 }
 
 // The text that goes into WhatsApp: the message, then each chosen page on its own line (WhatsApp makes the
 // addresses tappable).
-export function renderCountdownMessage(m: Pick<CountdownDraft, "body" | "links">, party: Pick<Party, "host" | "members">, ctx: MessageContext) {
+export function renderCountdownMessage(m: Pick<CountdownDraft, "body" | "links" | "days_before">, party: Pick<Party, "host" | "members">, ctx: MessageContext) {
   const vars = {
     first_name: partyFirstNames(party.members),
     days: daysText(daysBetween(ctx.today, WEDDING.date)),
     date: formatOrdinalDate(new Date(`${WEDDING.date}T00:00:00Z`), { weekday: "long", month: "long", year: "numeric", timeZone: "UTC" }),
     deadline: ctx.deadline ?? "",
   };
-  const links = m.links.filter((k) => k in LINKS).map((k) => `*${LINKS[k].label}*\n${linkUrl(k, party.host, ctx.origin)}`);
+  // the reminder page goes on its own, so WhatsApp builds its preview card from it; other pages get a bold label
+  const links = m.links.filter((k) => k in LINKS).map((k) => {
+    const url = linkUrl(k, party.host, ctx.origin, m.days_before);
+    return k === "reminder" ? url : `*${LINKS[k].label}*\n${url}`;
+  });
   return [fill(m.body, vars), ...links].join("\n\n");
 }
