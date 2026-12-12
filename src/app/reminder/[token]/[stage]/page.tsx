@@ -1,4 +1,6 @@
-import Image from "next/image";
+import { getSitePhotos } from "@/app/actions/photos";
+import { Container, PageShell } from "@/components/site/page-shell";
+import { resolvePhoto } from "@/lib/site-photos";
 import { headers } from "next/headers";
 import { ChevronRight } from "lucide-react";
 import { getInviteeFirstName } from "@/app/actions/rsvp";
@@ -57,35 +59,26 @@ export default async function ReminderPage({ params }: Props) {
     ...(first ? [{ label: "Update / Edit RSVP", href: `/rsvp/${token}` }] : []),
   ];
 
+  const rowsPhoto = await getSitePhotos();
+
   return (
-    <main className="mx-auto w-full max-w-md px-6 py-10 sm:py-16">
-      <div className="relative mx-auto aspect-[1200/630] w-full overflow-hidden bg-secondary shadow-[0_20px_50px_-28px_rgba(70,62,30,0.5)] ring-1 ring-foreground/10">
-        <Image src={IMAGE} alt="" fill priority sizes="(min-width: 448px) 400px, 90vw" className="object-cover" />
-      </div>
-
-      <div className="mt-8 text-center">
-        <p className="text-[13px] font-light tracking-[0.3em] text-muted-foreground uppercase">🔔 {heading(stage)}</p>
-        <h1 className="mt-3 font-cursive text-5xl leading-none text-muted-foreground">Vanessa &amp; Hope</h1>
-        <p className="mt-5 text-lg font-light" style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}>
-          {first ? `Dear ${first}, ` : ""}
-          {left > 0 ? `${left} ${left === 1 ? "day" : "days"} to go!` : "Here’s everything you need."}
-        </p>
-      </div>
-
-      <ul className="mt-8 border-t border-foreground/15">
-        {rows.map((r) => (
-          <li key={r.label} className="border-b border-foreground/15">
-            <a
-              href={r.href}
-              {...(r.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className="flex min-h-14 items-center justify-between gap-3 py-4 text-[17px] font-medium tracking-wide text-foreground transition-colors active:bg-secondary"
-            >
-              {r.label}
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.6} />
-            </a>
-          </li>
-        ))}
-      </ul>
-    </main>
+    <PageShell title={heading(stage).replace("!", "")} intro={first ? `Dear ${first}, ${left > 0 ? `${left} ${left === 1 ? "day" : "days"} to go!` : "here’s everything you need."}` : left > 0 ? `${left} days to go!` : undefined} hero={resolvePhoto("hero-rsvp", rowsPhoto)}>
+      <Container className="py-12 sm:py-16">
+        <ul className="mx-auto max-w-md border-t border-foreground/15">
+          {rows.map((r) => (
+            <li key={r.label} className="border-b border-foreground/15">
+              <a
+                href={r.href}
+                {...(r.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                className="flex min-h-14 items-center justify-between gap-3 py-4 text-[17px] font-medium tracking-wide text-foreground transition-colors active:bg-secondary"
+              >
+                {r.label}
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.6} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </PageShell>
   );
 }
