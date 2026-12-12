@@ -53,7 +53,7 @@ export default async function ReminderPage({ params }: Props) {
     { label: "View Complete Schedule", note: "The plan for the day, arriving by 12.30PM", href: "/schedule", Icon: CalendarCheck },
     { label: "Get Directions", note: "Find your way to the venue", href: directionsLink, Icon: Navigation },
     { label: "Q&A", note: "Dress code, timings and everything else", href: "/qa", Icon: CircleHelp },
-    { label: "Open Event Website", note: "Everything about our wedding", href: "/welcome", Icon: Globe },
+    { label: "Open Event Website", note: "Everything about our wedding", href: "/", Icon: Globe },
   ];
 
   const rowsPhoto = await getSitePhotos();
