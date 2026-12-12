@@ -26,7 +26,7 @@ export function BottomTabBar() {
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/90 backdrop-blur-md supports-backdrop-filter:bg-card/75 sm:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="mx-auto flex max-w-5xl items-stretch overflow-x-auto">
+      <div className="mx-auto flex max-w-5xl items-stretch overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map(({ href, label, icon: Icon }) => {
           const active = pathname === href;
           return (
