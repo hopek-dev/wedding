@@ -22,6 +22,16 @@ export const VENUE_FULL_NAME = "Mulberry House - Wedding and Event Venue in Esse
 
 export const SCHEDULE: ScheduleItem[] = [
   {
+    id: "guest-arrival",
+    name: "Arrive by 12.30PM",
+    date: WEDDING.date,
+    start: "12:30",
+    endDate: WEDDING.date,
+    end: "13:00",
+    venue: VENUE_FULL_NAME,
+    note: "Please be seated and settled before the ceremony begins at 1.00PM.",
+  },
+  {
     id: "ceremony",
     name: "Ceremony",
     date: WEDDING.date,
@@ -29,7 +39,7 @@ export const SCHEDULE: ScheduleItem[] = [
     endDate: WEDDING.date,
     end: "13:30",
     venue: VENUE_FULL_NAME,
-    note: "We\u2019re tying the knot! Guests, please arrive by 12.30PM.",
+    note: "We\u2019re tying the knot!",
   },
   { id: "photo-time", name: "Photo Time!", date: WEDDING.date, start: "13:30", endDate: WEDDING.date, end: "15:00", venue: VENUE_FULL_NAME },
   { id: "wedding-reception", name: "Wedding Reception", date: WEDDING.date, start: "15:00", endDate: WEDDING.date, end: "19:00", venue: VENUE_FULL_NAME },

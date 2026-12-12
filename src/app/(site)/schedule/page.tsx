@@ -2,7 +2,7 @@ import { getSitePhotos } from "@/app/actions/photos";
 import { resolvePhoto } from "@/lib/site-photos";
 import Image from "next/image";
 import Link from "next/link";
-import { BedDouble, CalendarPlus, Camera, Heart, MapPin, Music, Navigation, UtensilsCrossed } from "lucide-react";
+import { BedDouble, CalendarPlus, Camera, DoorOpen, Heart, MapPin, Music, Navigation, UtensilsCrossed } from "lucide-react";
 import { Container, PageShell } from "@/components/site/page-shell";
 import { Reveal } from "@/components/site/reveal";
 import { SCHEDULE, directionsLink, timeRange } from "@/lib/schedule";
@@ -13,6 +13,7 @@ export const metadata = { title: "Schedule" };
 
 function iconFor(name: string) {
   const n = name.toLowerCase();
+  if (/arrival|arrive/.test(n)) return DoorOpen;
   if (/ceremony|wedding$|vows/.test(n)) return Heart;
   if (/photo/.test(n)) return Camera;
   if (/reception|dinner|meal|breakfast|lunch|brunch/.test(n)) return UtensilsCrossed;
@@ -40,6 +41,18 @@ export default async function SchedulePage() {
       hero={resolvePhoto("hero-schedule", rows)}
     >
       <Container wide className="py-16 sm:py-24">
+        {/* the one thing every guest needs to know */}
+        <Reveal>
+          <div className="mx-auto mb-16 max-w-2xl border-y border-foreground/20 py-8 text-center sm:mb-24">
+            <p className="text-[13px] font-light tracking-[0.3em] text-muted-foreground uppercase">Please note</p>
+            <p className="mt-3 text-3xl leading-snug font-light sm:text-5xl" style={serif}>
+              Guests should arrive by <span className="font-medium">12.30PM</span>
+            </p>
+            <p className="mt-3 text-xl font-light italic text-muted-foreground sm:text-2xl" style={serif}>
+              The ceremony begins at 1.00PM sharp.
+            </p>
+          </div>
+        </Reveal>
         {/* The day as a timeline: a line runs from each event to the next, drawing itself as you scroll down.
             On a phone the line runs down the left; from tablet up it runs down the middle and the events
             alternate either side of it. */}
