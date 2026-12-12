@@ -29,7 +29,7 @@ export default async function GiftListPage() {
                   <span>Contribute to our honeymoon</span>
                   <span className="text-[11px] font-light opacity-80">Pay by bank or card (Monzo)</span>
                 </a>
-                <a href={GIFTS.registryUrl} target="_blank" rel="noopener noreferrer" className={`${pill} !h-auto flex-col gap-0.5 px-5 py-3`}>
+                <a href={GIFTS.registryUrl} target="_blank" rel="noopener noreferrer" className={`${pill} !h-auto flex-col gap-0.5 !bg-[#7d7f52] px-5 py-3 !text-[#ffffec]`}>
                   <span>Choose from our gift list</span>
                   <span className="text-[11px] font-light opacity-80">Opens on MyRegistry</span>
                 </a>
