@@ -237,10 +237,8 @@ export function stayLabel(id: string | null | undefined) {
 export const GIFTS = {
   // Our MyRegistry gift list. MyRegistry blocks being embedded in a page (X-Frame-Options), so the site links out to it.
   registryUrl: "https://www.myregistry.com/giftlist/vanessahope-wedding-gifts",
-  registryMessage:
-    "If you’d like to give us something for our new home, we’ve put together a gift list with everything from kitchen essentials to lamps and wall art.",
   message:
-    "Your presence is the best gift we could ask for! But if you’re feeling generous, you can contribute towards our honeymoon :)",
+    "Your presence is the best gift we could ask for! But if you’re feeling generous, you can contribute towards our honeymoon or choose something from our gift list :)",
   // Where cash gifts go: a Monzo link that works for everyone. It doesn't report back to this site; the gifts show
   // up in the Monzo account.
   monzoUrl: "https://monzo.me/vanessahaughton?h=fVwWDt&account_type=personal",

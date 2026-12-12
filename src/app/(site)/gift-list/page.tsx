@@ -24,30 +24,16 @@ export default async function GiftListPage() {
               <p className="mx-auto max-w-md leading-relaxed font-light" style={{ fontFamily: "var(--font-cormorant), Georgia, serif", fontSize: "clamp(1.2rem, 2.1vw, 1.55rem)" }}>
                 {GIFTS.message}
               </p>
-              <div className="mt-7">
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
                 <a href={GIFTS.monzoUrl} target="_blank" rel="noopener noreferrer" className={`${pill} !h-auto flex-col gap-0.5 px-5 py-3`}>
                   <span>Contribute to our honeymoon</span>
                   <span className="text-[11px] font-light opacity-80">Pay by bank or card (Monzo)</span>
                 </a>
+                <a href={GIFTS.registryUrl} target="_blank" rel="noopener noreferrer" className={`${pill} !h-auto flex-col gap-0.5 px-5 py-3`}>
+                  <span>Choose from our gift list</span>
+                  <span className="text-[11px] font-light opacity-80">Opens on MyRegistry</span>
+                </a>
               </div>
-            </div>
-          </div>
-        </Reveal>
-      </Container>
-
-      {/* the gift list, hosted on MyRegistry */}
-      <Container wide className="border-t border-foreground/10 py-14 sm:py-20">
-        <Reveal>
-          <div className="mx-auto max-w-xl text-center">
-            <h2 className="font-cursive text-4xl text-muted-foreground sm:text-5xl">Our gift list</h2>
-            <p className="mx-auto mt-5 max-w-md leading-relaxed font-light" style={{ fontFamily: "var(--font-cormorant), Georgia, serif", fontSize: "clamp(1.2rem, 2.1vw, 1.55rem)" }}>
-              {GIFTS.registryMessage}
-            </p>
-            <div className="mt-7">
-              <a href={GIFTS.registryUrl} target="_blank" rel="noopener noreferrer" className={`${pill} !h-auto flex-col gap-0.5 px-5 py-3`}>
-                <span>View our gift list</span>
-                <span className="text-[11px] font-light opacity-80">Opens on MyRegistry</span>
-              </a>
             </div>
           </div>
         </Reveal>
