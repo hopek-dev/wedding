@@ -23,9 +23,9 @@ export type LinkKey = (typeof LINK_KEYS)[number];
 
 export const LINKS: Record<LinkKey, { label: string; path: string; blurb: string }> = {
   rsvp: { label: "Your RSVP", path: "/rsvp", blurb: "Reply, or check and update your details" },
-  schedule: { label: "The schedule", path: "/schedule", blurb: "The plan for the day, with arrival at 12.30PM" },
-  gifts: { label: "Our gift list", path: "/gift-list", blurb: "If you'd like to give us something" },
-  faq: { label: "Questions & answers", path: "/qa", blurb: "Dress code, timings and everything else" },
+  schedule: { label: "Schedule", path: "/schedule", blurb: "The plan for the day, with arrival at 12.30PM" },
+  gifts: { label: "Gift Page", path: "/gift-list", blurb: "If you'd like to give us something" },
+  faq: { label: "Q&A", path: "/qa", blurb: "Dress code, timings and everything else" },
   travel: { label: "Getting there", path: "/travel", blurb: "Directions, trains and parking" },
   stay: { label: "Places to stay", path: "/places-to-stay", blurb: "Hotels and rooms nearby" },
   story: { label: "Our story", path: "/our-story", blurb: "How it all began" },
@@ -144,77 +144,19 @@ export function pickRecipients(parties: Party[], rsvps: Array<{ guest_id: string
 // ---------- the standard messages ----------
 
 const SIGN_OFF = "\n\nWith love,\nVanessa & Hope";
-const RSVP_LINE = "If you haven't replied yet, please RSVP by {deadline}. It only takes a minute, and you can tell us about dietary needs and song requests while you're there.";
+const LINKS_LEAD = "Everything you need is here:";
+const ARRIVE = "Please arrive by *12.30PM* so you're settled before the ceremony begins at 1.00PM.";
+// Every message is the same shape: the days to go as the heading, a few warm lines, then the four pages guests need.
+const FOUR: LinkKey[] = ["schedule", "gifts", "rsvp", "faq"];
 
 export const DEFAULT_MESSAGES: CountdownDraft[] = [
-  {
-    title: "3 months to go",
-    days_before: 90,
-    send_on: null,
-    body:
-      "Dear {first_name},\n\n*{days} to go!* We'll be celebrating our wedding at Mulberry House in Essex on {date}, and we can't wait to share the day with you.\n\n" +
-      RSVP_LINE +
-      "\n\nMulberry House is in the Essex countryside, so if you're travelling from further afield, now is a good time to look at where to stay and book early." +
-      SIGN_OFF,
-    links: ["rsvp", "stay", "travel"],
-    audience: "not_declined",
-    enabled: true,
-  },
-  {
-    title: "2 months to go",
-    days_before: 60,
-    send_on: null,
-    body:
-      "Dear {first_name},\n\n*{days} to go!* Here's where everything lives, so you can find it whenever you need it.\n\nThe schedule has the plan for the day. Please arrive by *12.30PM* so you're settled before the ceremony begins at 1.00PM. Our Q & A covers the dress code (any colour except white, beige, ivory or cream) and the other questions we get asked most.\n\nYour presence is the best gift we could ask for. If you'd like to give something as well, our gift list is there for you." +
-      SIGN_OFF,
-    links: ["schedule", "faq", "gifts"],
-    audience: "not_declined",
-    enabled: true,
-  },
-  {
-    title: "1 month to go",
-    days_before: 30,
-    send_on: null,
-    body:
-      "Dear {first_name},\n\n*{days} to go!* It's starting to feel very real.\n\nIf you're still working out how to get to Mulberry House, the travel page has directions and train information, and there's plenty of parking at the venue. If you need a room, please book soon as places nearby fill up.\n\n" +
-      RSVP_LINE +
-      SIGN_OFF,
-    links: ["rsvp", "travel", "stay", "faq"],
-    audience: "not_declined",
-    enabled: true,
-  },
-  {
-    title: "2 weeks to go",
-    days_before: 14,
-    send_on: null,
-    body:
-      "Dear {first_name},\n\n*{days} to go!* A few things worth knowing before the day:\n\nPlease arrive by *12.30PM*. The ceremony begins at 1.00PM, followed by photographs, the reception and dancing into the night.\n\nYou can add the day to your calendar from the schedule page. The weather in England can be unpredictable, so please bring a light jacket or wrap, and ladies, please steer clear of stiletto heels as there are grassy and uneven spots to cross." +
-      SIGN_OFF,
-    links: ["schedule", "travel", "faq"],
-    audience: "attending",
-    enabled: true,
-  },
-  {
-    title: "1 week to go",
-    days_before: 7,
-    send_on: null,
-    body:
-      "Dear {first_name},\n\n*One week to go!* The details you'll want to hand:\n\nArrival: *12.30PM* at Mulberry House, Chelmsford Road, High Ongar, Essex CM5 9NL.\nCeremony: 1.00PM.\n\nIf you're driving, please leave plenty of time for traffic, and remember there's plenty of parking at the venue." +
-      SIGN_OFF,
-    links: ["schedule", "travel"],
-    audience: "attending",
-    enabled: true,
-  },
-  {
-    title: "2 days to go",
-    days_before: 2,
-    send_on: null,
-    body: "Dear {first_name},\n\nWe can hardly believe it: only *{days}* until the wedding.\n\nPlease arrive by *12.30PM* on {date}. Safe travels, and we can't wait to celebrate with you." + SIGN_OFF,
-    links: ["schedule", "travel"],
-    audience: "attending",
-    enabled: true,
-  },
-];
+  { title: "3 months to go", days_before: 90, body: "*{days} to go!*\n\nDear {first_name},\n\nWe're counting down to {date} at Mulberry House, and we can't wait to celebrate with you.\n\n" + LINKS_LEAD + SIGN_OFF },
+  { title: "2 months to go", days_before: 60, body: "*{days} to go!*\n\nDear {first_name},\n\nIt's getting closer! " + ARRIVE + "\n\n" + LINKS_LEAD + SIGN_OFF },
+  { title: "1 month to go", days_before: 30, body: "*{days} to go!*\n\nDear {first_name},\n\nOne month until we celebrate together. " + ARRIVE + "\n\n" + LINKS_LEAD + SIGN_OFF },
+  { title: "2 weeks to go", days_before: 14, body: "*{days} to go!*\n\nDear {first_name},\n\nNearly time! " + ARRIVE + "\n\n" + LINKS_LEAD + SIGN_OFF },
+  { title: "1 week to go", days_before: 7, body: "*{days} to go!*\n\nDear {first_name},\n\nOnly a week now. " + ARRIVE + "\n\n" + LINKS_LEAD + SIGN_OFF },
+  { title: "2 days to go", days_before: 2, body: "*{days} to go!*\n\nDear {first_name},\n\nWe can hardly wait to see you. " + ARRIVE + "\n\n" + LINKS_LEAD + SIGN_OFF },
+].map((m) => ({ ...m, send_on: null, links: FOUR, audience: "not_declined" as const, enabled: true }));
 
 // ---------- writing a message ----------
 
