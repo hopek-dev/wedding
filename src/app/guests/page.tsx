@@ -23,7 +23,7 @@ import { RsvpLinkButton } from "@/components/guests/rsvp-link-button";
 import { DeleteGuestButton } from "@/components/guests/delete-guest-button";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format";
-import { partyFirstNames, totalUnnamed, unnamedPlusOnes } from "@/lib/party";
+import { partyFirstNames, statusTally, totalUnnamed, unnamedPlusOnes, type StatusTally } from "@/lib/party";
 import { guestFullName, type RsvpStatus } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
@@ -69,6 +69,17 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
     if (g.plus_one_of) plusOnesByHost.set(g.plus_one_of, [...(plusOnesByHost.get(g.plus_one_of) ?? []), g]);
   }
 
+  // Confirmed vs declined, in people (+1s not named yet follow their host). "Overall" is how each guest stands across all
+  // their events: confirmed to any, else still waiting on one, else declined.
+  const overallStatus = (id: string) => {
+    const mine = events.map((e) => rsvpByGuestAndEvent.get(`${id}:${e.id}`));
+    return mine.includes("confirmed") ? "confirmed" : mine.includes("invited") ? "invited" : mine.includes("declined") ? "declined" : undefined;
+  };
+  const tallies: Array<{ label: string; t: StatusTally }> = [
+    { label: "Overall", t: statusTally(guests, overallStatus) },
+    ...events.map((e) => ({ label: e.name, t: statusTally(guests, (id) => rsvpByGuestAndEvent.get(`${id}:${e.id}`)) })),
+  ];
+
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -93,6 +104,33 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
           <ImportGuestsDialog />
           <GuestFormDialog guests={guests} />
         </div>
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border bg-card">
+        <table className="w-full min-w-[28rem] text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted-foreground">
+              <th className="px-4 py-2 font-medium">Replies, in guests</th>
+              <th className="px-3 py-2 text-right font-medium text-emerald-600 dark:text-emerald-400">Confirmed</th>
+              <th className="px-3 py-2 text-right font-medium text-red-600 dark:text-red-400">Declined</th>
+              <th className="px-3 py-2 text-right font-medium text-amber-600 dark:text-amber-400">Awaiting</th>
+              <th className="px-3 py-2 text-right font-medium">Not invited</th>
+              <th className="px-4 py-2 text-right font-medium">Total</th>
+            </tr>
+          </thead>
+          <tbody className="tabular-nums">
+            {tallies.map(({ label, t }) => (
+              <tr key={label} className="border-t">
+                <td className="px-4 py-2 font-medium">{label}</td>
+                <td className="px-3 py-2 text-right font-semibold text-emerald-600 dark:text-emerald-400">{t.confirmed}</td>
+                <td className="px-3 py-2 text-right font-semibold text-red-600 dark:text-red-400">{t.declined}</td>
+                <td className="px-3 py-2 text-right text-amber-600 dark:text-amber-400">{t.awaiting}</td>
+                <td className="px-3 py-2 text-right text-muted-foreground">{t.notInvited}</td>
+                <td className="px-4 py-2 text-right">{t.total}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       <GuestSearch key={activeTag} total={shownGuests.length} />
