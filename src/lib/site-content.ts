@@ -255,7 +255,6 @@ export const QA_CONTACT = { name: "Joy Senyo", phone: "+44 7517 387974" };
 
 // "deadline" and "contact" mark answers that are filled in by the page. Everything else is as written.
 export const QA: Array<{ q: string; a?: string; kind?: "deadline" | "contact" }> = [
-  { q: "What\u2019s the RSVP deadline?", kind: "deadline" },
   { q: "Can I bring a guest?", a: "Please check your invite to see if you have a plus one!" },
   {
     q: "Are children welcome?",
@@ -284,7 +283,7 @@ export const QA: Array<{ q: string; a?: string; kind?: "deadline" | "contact" }>
     q: "Is the wedding inside or outside?",
     a: "Our wedding ceremony will be outside if the weather is good on the day, otherwise it will be indoors. The reception will be indoors.",
   },
-  { q: "Can we take photos on our phones and cameras during the wedding?", a: "Absolutely! We\u2019d love you to take some photos and share them." },
+  { q: "Can we take photos on our phones and cameras during the wedding?", a: "Yes, please do, and we’d love you to share them! The only time we ask is during the ceremony, when we’d like phones and cameras put away so everyone can be fully present. At all other times, snap away." },
 ];
 
 export const NAV = [
