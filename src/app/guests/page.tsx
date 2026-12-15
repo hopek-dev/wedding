@@ -28,8 +28,8 @@ import { guestFullName, type RsvpStatus } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function GuestsPage({ searchParams }: { searchParams: Promise<{ tag?: string }> }) {
-  const { tag: tagParam } = await searchParams;
+export default async function GuestsPage({ searchParams }: { searchParams: Promise<{ tag?: string; stay?: string }> }) {
+  const { tag: tagParam, stay: stayParam } = await searchParams;
   const [events, { guests, rsvps }] = await Promise.all([
     listEvents(),
     listGuestsWithRsvps(),
@@ -63,7 +63,20 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
   }
   const tags = [...tagCounts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   const activeTag = tagParam && tagCounts.has(tagParam) ? tagParam : "";
-  const shownGuests = activeTag ? guests.filter((g) => tagOf(g) === activeTag) : guests;
+  // Filter by where they are staying (?stay=mulberry-house, or ?stay=none for guests who haven't said). Combines with the tag.
+  const STAY_NONE = "none";
+  const stayOptions = [...STAY_PLACES.map((p) => ({ id: p.id, label: p.name })), ...STAY_OTHER.map((o) => ({ id: o.id, label: o.label })), { id: STAY_NONE, label: "No answer yet" }];
+  const activeStay = stayOptions.find((o) => o.id === stayParam) ?? null;
+  const stayOf = (g: (typeof guests)[number]) => g.accommodation || STAY_NONE;
+  const shownGuests = guests.filter((g) => (!activeTag || tagOf(g) === activeTag) && (!activeStay || stayOf(g) === activeStay.id));
+  // links that keep the other filter when one is changed
+  const filterHref = (tag: string, stay: string) => {
+    const q = new URLSearchParams();
+    if (tag) q.set("tag", tag);
+    if (stay) q.set("stay", stay);
+    const qs = q.toString();
+    return qs ? `/guests?${qs}` : "/guests";
+  };
   const plusOnesByHost = new Map<string, typeof guests>();
   for (const g of guests) {
     if (g.plus_one_of) plusOnesByHost.set(g.plus_one_of, [...(plusOnesByHost.get(g.plus_one_of) ?? []), g]);
@@ -87,9 +100,11 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
     ...STAY_OTHER.map((o) => ({ id: o.id, label: o.label })),
     { id: "", label: "No answer yet" },
   ].map((row) => {
-    const mine = guests.filter((g) => (g.accommodation ?? "") === row.id);
+    const mine = guests.filter((g) => stayOf(g) === (row.id || STAY_NONE));
     const count = (status: string) => mine.filter((g) => overallStatus(g.id) === status).length;
-    return { ...row, confirmed: count("confirmed"), awaiting: count("invited") };
+    // a household is an invited guest with their plus-ones; it counts once, however many of them chose this place
+    const households = (status: string) => new Set(mine.filter((g) => overallStatus(g.id) === status).map((g) => g.plus_one_of ?? g.id)).size;
+    return { ...row, key: row.id || STAY_NONE, confirmed: count("confirmed"), awaiting: count("invited"), houseConfirmed: households("confirmed"), houseAwaiting: households("invited") };
   });
   const stayingHere = stayRows.find((r) => r.id === "mulberry-house");
 
@@ -151,17 +166,23 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
           <thead>
             <tr className="text-left text-xs text-muted-foreground">
               <th className="px-4 py-2 font-medium">Where guests are staying</th>
-              <th className="px-3 py-2 text-right font-medium text-emerald-600 dark:text-emerald-400">Confirmed</th>
+              <th className="px-3 py-2 text-right font-medium text-emerald-600 dark:text-emerald-400">Confirmed guests</th>
+              <th className="px-3 py-2 text-right font-medium text-emerald-600 dark:text-emerald-400">Households</th>
               <th className="px-4 py-2 text-right font-medium text-amber-600 dark:text-amber-400">Awaiting reply</th>
             </tr>
           </thead>
           <tbody className="tabular-nums">
             {stayRows
-              .filter((r) => r.confirmed + r.awaiting > 0 || r.id === "mulberry-house")
+              .filter((r) => r.confirmed + r.awaiting > 0 || r.id === "mulberry-house" || activeStay?.id === r.key)
               .map((r) => (
-                <tr key={r.id || "none"} className={`border-t ${r.id === "mulberry-house" ? "bg-secondary/40 font-medium" : ""}`}>
-                  <td className="px-4 py-2">{r.label}</td>
+                <tr key={r.key} className={`border-t ${r.id === "mulberry-house" ? "bg-secondary/40 font-medium" : ""} ${activeStay?.id === r.key ? "bg-secondary" : ""}`}>
+                  <td className="px-4 py-2">
+                    <Link href={filterHref(activeTag, activeStay?.id === r.key ? "" : r.key)} className="underline-offset-4 hover:underline" title="Show only these guests below">
+                      {r.label}
+                    </Link>
+                  </td>
                   <td className="px-3 py-2 text-right font-semibold text-emerald-600 dark:text-emerald-400">{r.confirmed}</td>
+                  <td className="px-3 py-2 text-right font-semibold text-emerald-600 dark:text-emerald-400">{r.houseConfirmed}</td>
                   <td className="px-4 py-2 text-right text-amber-600 dark:text-amber-400">{r.awaiting}</td>
                 </tr>
               ))}
@@ -169,12 +190,24 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
         </table>
         {stayingHere && (
           <p className="border-t px-4 py-2 text-xs text-muted-foreground">
-            {stayingHere.confirmed} confirmed guest{stayingHere.confirmed === 1 ? "" : "s"} staying at Mulberry House, in guests not rooms (the venue holds 25). Guests who declined everything and +1s not named yet are not counted.
+            {stayingHere.confirmed} confirmed guest{stayingHere.confirmed === 1 ? "" : "s"} staying at Mulberry House, in {stayingHere.houseConfirmed} household{stayingHere.houseConfirmed === 1 ? "" : "s"}; guests are not rooms (the venue holds 25). A household is an invited guest with their plus-ones. Click a place to list those guests below. Guests who declined everything and +1s not named yet are not counted.
           </p>
         )}
       </div>
 
-      <GuestSearch key={activeTag} total={shownGuests.length} />
+      {activeStay && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Showing guests staying:</span>
+          <span className="rounded-full border border-primary bg-primary px-3 py-1 text-primary-foreground">
+            {activeStay.label} <span className="tabular-nums opacity-80">{shownGuests.length}</span>
+          </span>
+          <Link href={filterHref(activeTag, "")} className="text-muted-foreground underline underline-offset-4 hover:text-foreground">
+            Clear
+          </Link>
+        </div>
+      )}
+
+      <GuestSearch key={`${activeTag}|${activeStay?.id ?? ""}`} total={shownGuests.length} />
 
       {tags.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
@@ -182,7 +215,7 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
           {[{ key: "", label: "Everyone", n: guests.length + totalUnnamed(guests) }, ...tags.map(([t, n]) => ({ key: t, label: t, n }))].map(({ key, label, n }) => (
             <Link
               key={key || "all"}
-              href={key ? `/guests?tag=${encodeURIComponent(key)}` : "/guests"}
+              href={filterHref(key, activeStay?.id ?? "")}
               className={`rounded-full border px-3 py-1 text-sm transition-colors ${activeTag === key ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary"}`}
             >
               {label} <span className="tabular-nums opacity-70">{n}</span>
