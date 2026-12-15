@@ -1,4 +1,4 @@
-import { stayLabel } from "@/lib/site-content";
+import { STAY_OTHER, STAY_PLACES, stayLabel } from "@/lib/site-content";
 import Link from "next/link";
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -80,6 +80,19 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
     ...events.map((e) => ({ label: e.name, t: statusTally(guests, (id) => rsvpByGuestAndEvent.get(`${id}:${e.id}`)) })),
   ];
 
+  // Where guests are staying, as they chose on their RSVP. Guests who have declined everything are left out; +1s not named
+  // yet have no choice of their own, so they aren't in these numbers.
+  const stayRows = [
+    ...STAY_PLACES.map((p) => ({ id: p.id, label: p.name })),
+    ...STAY_OTHER.map((o) => ({ id: o.id, label: o.label })),
+    { id: "", label: "No answer yet" },
+  ].map((row) => {
+    const mine = guests.filter((g) => (g.accommodation ?? "") === row.id);
+    const count = (status: string) => mine.filter((g) => overallStatus(g.id) === status).length;
+    return { ...row, confirmed: count("confirmed"), awaiting: count("invited") };
+  });
+  const stayingHere = stayRows.find((r) => r.id === "mulberry-house");
+
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -131,6 +144,34 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
             ))}
           </tbody>
         </table>
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border bg-card">
+        <table className="w-full min-w-[22rem] text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted-foreground">
+              <th className="px-4 py-2 font-medium">Where guests are staying</th>
+              <th className="px-3 py-2 text-right font-medium text-emerald-600 dark:text-emerald-400">Confirmed</th>
+              <th className="px-4 py-2 text-right font-medium text-amber-600 dark:text-amber-400">Awaiting reply</th>
+            </tr>
+          </thead>
+          <tbody className="tabular-nums">
+            {stayRows
+              .filter((r) => r.confirmed + r.awaiting > 0 || r.id === "mulberry-house")
+              .map((r) => (
+                <tr key={r.id || "none"} className={`border-t ${r.id === "mulberry-house" ? "bg-secondary/40 font-medium" : ""}`}>
+                  <td className="px-4 py-2">{r.label}</td>
+                  <td className="px-3 py-2 text-right font-semibold text-emerald-600 dark:text-emerald-400">{r.confirmed}</td>
+                  <td className="px-4 py-2 text-right text-amber-600 dark:text-amber-400">{r.awaiting}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+        {stayingHere && (
+          <p className="border-t px-4 py-2 text-xs text-muted-foreground">
+            {stayingHere.confirmed} confirmed guest{stayingHere.confirmed === 1 ? "" : "s"} staying at Mulberry House, in guests not rooms (the venue holds 25). Guests who declined everything and +1s not named yet are not counted.
+          </p>
+        )}
       </div>
 
       <GuestSearch key={activeTag} total={shownGuests.length} />
