@@ -23,7 +23,7 @@ import { RsvpLinkButton } from "@/components/guests/rsvp-link-button";
 import { DeleteGuestButton } from "@/components/guests/delete-guest-button";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format";
-import { partyFirstNames, totalUnnamed } from "@/lib/party";
+import { partyFirstNames, totalUnnamed, unnamedPlusOnes } from "@/lib/party";
 import { guestFullName, type RsvpStatus } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
@@ -51,8 +51,16 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
   }
   // Filter by tag (?tag=Hope). A plus-one is shown with their host, so they follow the host's tag.
   const tagOf = (g: (typeof guests)[number]) => (g.plus_one_of ? guestById.get(g.plus_one_of)?.tag : g.tag)?.trim() || "";
+  // The buttons count people, not invitations: every guest once, plus-ones included (named or not yet named).
   const tagCounts = new Map<string, number>();
-  for (const g of guests) if (!g.plus_one_of && g.tag?.trim()) tagCounts.set(g.tag.trim(), (tagCounts.get(g.tag.trim()) ?? 0) + 1);
+  for (const g of guests) {
+    const tag = tagOf(g);
+    if (tag) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  }
+  for (const [hostId, n] of unnamedPlusOnes(guests)) {
+    const tag = tagOf(guestById.get(hostId)!);
+    if (tag) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + n);
+  }
   const tags = [...tagCounts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   const activeTag = tagParam && tagCounts.has(tagParam) ? tagParam : "";
   const shownGuests = activeTag ? guests.filter((g) => tagOf(g) === activeTag) : guests;
@@ -92,7 +100,7 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
       {tags.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-muted-foreground">Guest list:</span>
-          {[{ key: "", label: "Everyone", n: guests.filter((g) => !g.plus_one_of).length }, ...tags.map(([t, n]) => ({ key: t, label: t, n }))].map(({ key, label, n }) => (
+          {[{ key: "", label: "Everyone", n: guests.length + totalUnnamed(guests) }, ...tags.map(([t, n]) => ({ key: t, label: t, n }))].map(({ key, label, n }) => (
             <Link
               key={key || "all"}
               href={key ? `/guests?tag=${encodeURIComponent(key)}` : "/guests"}
