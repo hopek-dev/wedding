@@ -10,7 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { formatDateTime, formatGBP } from "@/lib/format";
 import { taskVisualStatus } from "@/lib/gantt";
 import { categoryTotals, guestCountsByEvent, resolvedEstimatedCost, totalVariance } from "@/lib/budget";
-import { totalUnnamed } from "@/lib/party";
+import { statusTally, totalUnnamed } from "@/lib/party";
 import { tagSplit } from "@/lib/tag-split";
 import { CategoryBarChart } from "@/components/budget/category-bar-chart";
 import { Landmark, UtensilsCrossed, Ship, MapPin, MessageCircle, TrendingUp, TrendingDown } from "lucide-react";
@@ -72,11 +72,12 @@ export default async function DashboardPage() {
             : "none"
     );
   }
-  const countOf = (s: string) => [...guestStatus.values()].filter((v) => v === s).length;
-  const confirmedCount = countOf("confirmed");
-  const awaitingCount = countOf("awaiting");
-  const declinedCount = countOf("declined");
-  const notInvitedCount = countOf("none");
+  // One headcount everywhere: every person once, with +1s not named yet following their host's reply.
+  const everyone = statusTally(guests, (id) => guestStatus.get(id));
+  const confirmedCount = everyone.confirmed;
+  const awaitingCount = everyone.awaiting;
+  const declinedCount = everyone.declined;
+  const notInvitedCount = everyone.notInvited;
 
   const split = tagSplit(guests, guestStatus);
   const splitTotal = split.reduce((a, r) => a + r.total, 0);
@@ -84,11 +85,8 @@ export default async function DashboardPage() {
   const tagColors = ["bg-primary", "bg-primary/55", "bg-primary/30", "bg-muted-foreground/40"];
 
   const eventStats = (eventId: string) => {
-    const rows = rsvps.filter((r) => r.event_id === eventId);
-    return {
-      confirmed: rows.filter((r) => r.status === "confirmed").length,
-      awaiting: rows.filter((r) => r.status === "invited").length,
-    };
+    const status = new Map(rsvps.filter((r) => r.event_id === eventId).map((r) => [r.guest_id, r.status]));
+    return statusTally(guests, (id) => status.get(id));
   };
 
   const guestCounts = guestCountsByEvent(events.map((e) => e.id), rsvps, guests);
