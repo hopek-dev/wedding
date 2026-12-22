@@ -32,7 +32,6 @@ export const Z_BED_PRICE = 15; // per person per night, includes breakfast and l
 export const DOG_PRICE = 15; // per dog, includes a bed, treats and a water bowl
 
 export const ROOMS: Room[] = [
-  { id: "tresco", name: "Tresco", type: "Honeymoon Suite", area: "main-first", rate: null, maxAdults: 2, maxChildren: 0, extraBed: null, cots: 0, dogFriendly: false, wheelchair: false, capacityText: "2 max.", features: [], reserved: "Included in our package" },
   { id: "apple", name: "Apple", type: "Classic House Double", area: "main-first", rate: 170, maxAdults: 2, maxChildren: 0, extraBed: null, cots: 1, dogFriendly: false, wheelchair: false, capacityText: "2 max.", features: ["Just off the Flat Lounge"] },
   { id: "cherry", name: "Cherry", type: "Classic House Double", area: "main-first", rate: 170, maxAdults: 2, maxChildren: 0, extraBed: null, cots: 1, dogFriendly: false, wheelchair: false, capacityText: "2 max.", features: ["Just off the Flat Lounge"] },
   { id: "pear", name: "Pear", type: "Classic House Double", area: "main-first", rate: 170, maxAdults: 2, maxChildren: 0, extraBed: null, cots: 1, dogFriendly: false, wheelchair: false, capacityText: "2 max.", features: ["Just off the Flat Lounge"] },
