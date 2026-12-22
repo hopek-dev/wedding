@@ -36,7 +36,7 @@ export default async function RoomsPage({ params }: { params: Promise<{ token: s
   const [r, photos] = await Promise.all([getRoomPicker(token), getSitePhotos()]);
   return (
     <PageShell title="Choose Your Room" intro="Mulberry House, the night of the wedding" hero={resolvePhoto("hero-places-to-stay", photos)}>
-      <Container className="py-12 sm:py-16">
+      <Container wide className="py-14 sm:py-20">
         {r.ok ? (
           <RoomPicker token={token} data={r.data} />
         ) : (

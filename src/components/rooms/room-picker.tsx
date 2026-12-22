@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Accessibility, Check, Dog, Footprints, Loader2 } from "lucide-react";
+import { Accessibility, Baby, BedDouble, CalendarCheck, CalendarClock, Check, Clock, Coffee, Dog, Footprints, Loader2, PoundSterling } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { chooseRoom, releaseRoom, type RoomPickerData } from "@/app/actions/rooms";
@@ -16,7 +16,7 @@ const upTo = (n: number) => Array.from({ length: n + 1 }, (_, i) => i);
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="grid gap-1 text-sm">
+    <label className="grid gap-1.5 text-sm">
       <span className="text-muted-foreground">{label}</span>
       {children}
     </label>
@@ -63,11 +63,11 @@ function RoomForm({ room, mine, data, token, onDone }: { room: Room; mine: RoomS
   }
 
   return (
-    <div className="mt-4 grid gap-3 border-t pt-4">
+    <div className="mt-6 grid gap-5 border-t pt-6">
       <Field label="Who is staying in this room">
         <Input value={c.guest_names} onChange={(e) => set("guest_names", e.target.value)} placeholder="Full names" />
       </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Contact phone number">
           <Input type="tel" inputMode="tel" value={c.phone} onChange={(e) => set("phone", e.target.value)} />
         </Field>
@@ -75,7 +75,7 @@ function RoomForm({ room, mine, data, token, onDone }: { room: Room; mine: RoomS
           <Input type="email" inputMode="email" value={c.email} onChange={(e) => set("email", e.target.value)} />
         </Field>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Field label="Adults">
           <select className={selectCls} value={c.adults} onChange={(e) => set("adults", Number(e.target.value))}>
             {upTo(room.maxAdults)
@@ -164,22 +164,64 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
   const names = data.firstNames.join(" & ");
 
   return (
-    <div className="mx-auto grid max-w-3xl gap-8">
-      <div className="grid gap-4 text-[15px] leading-relaxed font-light">
-        <p className="text-center text-2xl" style={serif}>
-          {names ? `Hello ${names}, ` : ""}here are the rooms Mulberry House is holding for our guests.
+    <div className="mx-auto grid max-w-4xl gap-12 sm:gap-14">
+      <div className="grid gap-8">
+        <p className="text-center text-4xl" style={serif}>
+          {names ? `Hello ${names}` : "Hello"}
         </p>
-        <ul className="grid gap-2 rounded-md border bg-card/60 p-5 text-sm">
-          <li>
-            Rooms are confirmed for <b className="font-medium">the night of the wedding, {WEDDING_NIGHT}</b>. The venue can&apos;t yet say whether rooms are free the night before ({NIGHT_BEFORE}); we&apos;ll find out on <b className="font-medium">{NIGHT_BEFORE_ANSWER}</b> and tell you straight away. You can ask for the night before when you choose your room.
-          </li>
-          <li>Choose your room below, and tell us who is staying. We send everyone&apos;s choices to Mulberry House, who then <b className="font-medium">email you a payment link</b>. Nothing is paid here.</li>
-          <li>Rooms are chosen on a first come, first served basis. A room can only be held by one booking.</li>
-          <li>Rates are per night, include bed and breakfast, and are based on 2 people. Check-in is from 2.00PM; breakfast is 8.30 to 10.00AM; check-out is by 10.00AM.</li>
-          <li>Z-beds and sofa beds are {gbp(Z_BED_PRICE)} per person per night, and are for children or a teenager only, not adults. Travel cots are free, but the venue has a limited number.</li>
-          <li>There is <b className="font-medium">no lift</b> to the Main House rooms. If anyone in your party can&apos;t manage stairs, please choose a courtyard room.</li>
-          <li>Rooms should be paid for at least two weeks before the wedding. Any changes go through us and we pass them on to the venue.</li>
+
+        {/* the one date question, up top */}
+        <div className="grid gap-5 rounded-md border border-[#9a7b2f]/40 bg-[#9a7b2f]/8 p-6 sm:grid-cols-2 sm:gap-8 sm:p-8">
+          <div className="flex items-start gap-3">
+            <CalendarCheck className="mt-0.5 size-5 shrink-0 text-[#9a7b2f]" strokeWidth={1.5} />
+            <div>
+              <div className="text-xs tracking-wide text-muted-foreground uppercase">Confirmed</div>
+              <div className="font-medium">{WEDDING_NIGHT}</div>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <CalendarClock className="mt-0.5 size-5 shrink-0 text-[#9a7b2f]" strokeWidth={1.5} />
+            <div>
+              <div className="text-xs tracking-wide text-muted-foreground uppercase">Night before: we&apos;ll know on {NIGHT_BEFORE_ANSWER}</div>
+              <div className="font-medium">{NIGHT_BEFORE}</div>
+              <div className="text-sm text-muted-foreground">Tick the box when you pick a room.</div>
+            </div>
+          </div>
+        </div>
+
+        <ol className="grid gap-4 text-center sm:grid-cols-3">
+          {[
+            ["1", "Pick a room", "First come, first served"],
+            ["2", "Tell us who is staying", "And any extras"],
+            ["3", "Pay the venue", "They email you a payment link"],
+          ].map(([n, title, sub]) => (
+            <li key={n} className="rounded-md border bg-card/60 px-4 py-6">
+              <div className="mx-auto mb-2 grid size-8 place-items-center rounded-full bg-primary text-sm text-primary-foreground">{n}</div>
+              <div className="font-medium">{title}</div>
+              <div className="text-sm text-muted-foreground">{sub}</div>
+            </li>
+          ))}
+        </ol>
+
+        <ul className="grid gap-x-10 gap-y-4 text-[15px] sm:grid-cols-2">
+          {[
+            [PoundSterling, "Per night, with breakfast, for 2 people"],
+            [Clock, "Check-in 2.00PM, check-out 10.00AM"],
+            [Coffee, "Breakfast 8.30 to 10.00AM"],
+            [Baby, `Z-beds and sofa beds ${gbp(Z_BED_PRICE)} each, children only`],
+            [BedDouble, "Travel cots free, but limited"],
+            [Footprints, "No lift in the Main House: stairs only"],
+          ].map(([Icon, text]) => {
+            const I = Icon as typeof Clock;
+            return (
+              <li key={text as string} className="flex items-center gap-2.5">
+                <I className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+                {text as string}
+              </li>
+            );
+          })}
         </ul>
+        <p className="text-center text-xs text-muted-foreground">Nothing is paid on this page. Please pay at least two weeks before the wedding. Changes go through us.</p>
       </div>
 
       {!data.canChoose ? (
@@ -198,7 +240,7 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
           {AREAS.map((area) => {
             const rooms = ROOMS.filter((r) => r.area === area.id && !r.reserved);
             return (
-              <section key={area.id} className="grid gap-3">
+              <section key={area.id} className="grid gap-6">
                 <div>
                   <h2 className="text-3xl font-light tracking-[0.06em] uppercase" style={serif}>
                     {area.label}
@@ -207,13 +249,13 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
                     {area.id.startsWith("main") && <Footprints className="size-4" strokeWidth={1.5} />} {area.blurb}
                   </p>
                 </div>
-                <ul className="grid gap-3 sm:grid-cols-2">
+                <ul className="grid gap-5 sm:grid-cols-2 sm:gap-6">
                   {rooms.map((room) => {
                     const mine = mineBy.get(room.id);
                     const gone = taken.has(room.id);
                     const isOpen = openId === room.id;
                     return (
-                      <li key={room.id} className={`rounded-md border bg-card/60 p-4 ${mine ? "border-green-600 ring-1 ring-green-600/40" : ""} ${gone ? "opacity-55" : ""} ${isOpen ? "sm:col-span-2" : ""}`}>
+                      <li key={room.id} className={`rounded-md border bg-card/60 p-5 sm:p-6 ${mine ? "border-green-600 ring-1 ring-green-600/40" : ""} ${gone ? "opacity-55" : ""} ${isOpen ? "sm:col-span-2" : ""}`}>
                         <div className="flex items-start justify-between gap-3">
                           <div>
                             <h3 className="text-2xl font-medium tracking-wide" style={serif}>
@@ -226,9 +268,9 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
                             <div className="text-xs text-muted-foreground">per night, B&amp;B</div>
                           </div>
                         </div>
-                        <p className="mt-2 text-sm">{room.capacityText}</p>
+                        <p className="mt-4 text-sm leading-relaxed">{room.capacityText}</p>
                         {(room.features.length > 0 || room.dogFriendly || room.wheelchair) && (
-                          <ul className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                          <ul className="mt-4 flex flex-wrap gap-2 text-xs">
                             {room.features.map((f) => (
                               <li key={f} className="rounded-full bg-secondary px-2.5 py-1">
                                 {f}
@@ -249,7 +291,7 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
                         {room.rateNote && <p className="mt-2 text-xs text-muted-foreground">{room.rateNote}</p>}
 
                         {!isOpen && (
-                          <div className="mt-3">
+                          <div className="mt-5">
                             {gone ? (
                               <span className="text-sm text-muted-foreground">Taken</span>
                             ) : mine ? (
