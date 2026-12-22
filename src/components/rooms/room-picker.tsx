@@ -3,12 +3,15 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Accessibility, Baby, BedDouble, CalendarCheck, CalendarClock, Check, Clock, Coffee, Dog, Footprints, Loader2, PoundSterling } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Accessibility, ArrowRight, Baby, BedDouble, CalendarCheck, CalendarClock, Check, Clock, Coffee, Dog, Footprints, Loader2, PoundSterling, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { chooseRoom, releaseRoom, type RoomPickerData } from "@/app/actions/rooms";
 import { AREAS, DOG_PRICE, NIGHT_BEFORE, NIGHT_BEFORE_ANSWER, ROOMS, WEDDING_NIGHT, Z_BED_PRICE, checkChoice, emptyChoice, estimateTotal, type Room, type RoomChoice, type RoomSelection } from "@/lib/rooms";
 
+const pillBtn =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-8 text-sm font-medium tracking-wide text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:opacity-90 disabled:pointer-events-none disabled:opacity-50";
+const pillBtnOutline =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-full px-8 text-sm font-medium tracking-wide text-foreground ring-1 ring-foreground/30 transition-all hover:-translate-y-0.5 hover:bg-secondary disabled:pointer-events-none disabled:opacity-50";
 const serif = { fontFamily: "var(--font-cormorant), Georgia, serif" } as const;
 const selectCls = "h-10 rounded-md border bg-background px-2 text-sm";
 const gbp = (n: number) => `£${n.toFixed(2)}`;
@@ -141,17 +144,17 @@ function RoomForm({ room, mine, data, token, onDone }: { room: Room; mine: RoomS
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={save} disabled={busy}>
+        <button type="button" className={pillBtn} onClick={save} disabled={busy}>
           {busy && <Loader2 className="size-4 animate-spin" />} {mine ? "Save changes" : `Choose ${room.name}`}
-        </Button>
+        </button>
         {mine && (
-          <Button variant="outline" onClick={release} disabled={busy}>
+          <button type="button" className={pillBtnOutline} onClick={release} disabled={busy}>
             Give up this room
-          </Button>
+          </button>
         )}
-        <Button variant="ghost" onClick={onDone} disabled={busy}>
+        <button type="button" className={pillBtnOutline} onClick={onDone} disabled={busy}>
           Cancel
-        </Button>
+        </button>
       </div>
     </div>
   );
@@ -196,7 +199,7 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
             ["3", "Pay the venue", "They email you a payment link"],
           ].map(([n, title, sub]) => (
             <li key={n} className="rounded-md border bg-card/60 px-4 py-6">
-              <div className="mx-auto mb-2 grid size-8 place-items-center rounded-full bg-primary text-sm text-primary-foreground">{n}</div>
+              <div className="mx-auto mb-2 grid size-8 place-items-center rounded-full bg-[#9a7b2f] text-sm text-white">{n}</div>
               <div className="font-medium">{title}</div>
               <div className="text-sm text-muted-foreground">{sub}</div>
             </li>
@@ -240,72 +243,87 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
           {AREAS.map((area) => {
             const rooms = ROOMS.filter((r) => r.area === area.id && !r.reserved);
             return (
-              <section key={area.id} className="grid gap-6">
-                <div>
-                  <h2 className="text-3xl font-light tracking-[0.06em] uppercase" style={serif}>
+              <section key={area.id} className="grid gap-8">
+                <div className="text-center">
+                  <h2 className="text-3xl font-light tracking-[0.1em] uppercase sm:text-5xl" style={serif}>
                     {area.label}
                   </h2>
-                  <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <div className="ornament mt-5" aria-hidden>
+                    <i />
+                  </div>
+                  <p className="mt-4 inline-flex items-center gap-2 text-sm text-muted-foreground">
                     {area.id.startsWith("main") && <Footprints className="size-4" strokeWidth={1.5} />} {area.blurb}
                   </p>
                 </div>
-                <ul className="grid gap-5 sm:grid-cols-2 sm:gap-6">
+                <ul className="grid gap-6 sm:grid-cols-2 sm:gap-8">
                   {rooms.map((room) => {
                     const mine = mineBy.get(room.id);
                     const gone = taken.has(room.id);
                     const isOpen = openId === room.id;
                     return (
-                      <li key={room.id} className={`rounded-md border bg-card/60 p-5 sm:p-6 ${mine ? "border-green-600 ring-1 ring-green-600/40" : ""} ${gone ? "opacity-55" : ""} ${isOpen ? "sm:col-span-2" : ""}`}>
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <h3 className="text-2xl font-medium tracking-wide" style={serif}>
-                              {room.name}
-                            </h3>
-                            <p className="text-sm text-muted-foreground">{room.type}</p>
-                          </div>
-                          <div className="text-right">
-                            <div className="text-lg font-medium tabular-nums">{room.rate !== null ? gbp(room.rate) : ""}</div>
-                            <div className="text-xs text-muted-foreground">per night, B&amp;B</div>
-                          </div>
-                        </div>
-                        <p className="mt-4 text-sm leading-relaxed">{room.capacityText}</p>
-                        {(room.features.length > 0 || room.dogFriendly || room.wheelchair) && (
-                          <ul className="mt-4 flex flex-wrap gap-2 text-xs">
-                            {room.features.map((f) => (
-                              <li key={f} className="rounded-full bg-secondary px-2.5 py-1">
-                                {f}
-                              </li>
-                            ))}
-                            {room.dogFriendly && (
-                              <li className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1">
-                                <Dog className="size-3" /> Dog friendly ({gbp(DOG_PRICE)} per dog)
-                              </li>
+                      <li
+                        key={room.id}
+                        className={`flex flex-col overflow-hidden rounded-lg bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_34px_-20px_rgba(70,62,30,0.4)] ring-1 transition-all ${
+                          mine ? "ring-2 ring-green-600" : "ring-foreground/10"
+                        } ${gone ? "opacity-60" : !isOpen ? "hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgba(0,0,0,0.04),0_22px_40px_-18px_rgba(70,62,30,0.5)]" : ""} ${isOpen ? "sm:col-span-2" : ""}`}
+                      >
+                        <span className={`h-1.5 w-full ${mine ? "bg-green-600" : "bg-[#9a7b2f]/70"}`} aria-hidden />
+                        <div className="flex flex-1 flex-col p-6 sm:p-7">
+                          <div className="flex items-start justify-between gap-4">
+                            <div>
+                              <h3 className="text-3xl leading-none font-medium tracking-wide" style={serif}>
+                                {room.name}
+                              </h3>
+                              <p className="mt-2 text-sm text-muted-foreground">{room.type}</p>
+                            </div>
+                            {room.rate !== null && (
+                              <div className="shrink-0 rounded-md bg-[#9a7b2f]/12 px-3.5 py-2 text-center">
+                                <div className="text-xl leading-none font-medium tabular-nums">£{room.rate}</div>
+                                <div className="mt-1 text-[10px] tracking-[0.15em] text-muted-foreground uppercase">per night</div>
+                              </div>
                             )}
-                            {room.wheelchair && (
-                              <li className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1">
-                                <Accessibility className="size-3" /> Wheelchair accessible
-                              </li>
-                            )}
-                          </ul>
-                        )}
-                        {room.rateNote && <p className="mt-2 text-xs text-muted-foreground">{room.rateNote}</p>}
+                          </div>
+                          <p className="mt-5 flex items-start gap-2.5 text-sm leading-relaxed">
+                            <Users className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} /> {room.capacityText}
+                          </p>
+                          {(room.features.length > 0 || room.dogFriendly || room.wheelchair) && (
+                            <ul className="mt-4 flex flex-wrap gap-2 text-xs">
+                              {room.features.map((f) => (
+                                <li key={f} className="rounded-full bg-[#9a7b2f]/12 px-3 py-1.5">
+                                  {f}
+                                </li>
+                              ))}
+                              {room.dogFriendly && (
+                                <li className="inline-flex items-center gap-1.5 rounded-full bg-[#9a7b2f]/12 px-3 py-1.5">
+                                  <Dog className="size-3.5" /> Dog friendly ({gbp(DOG_PRICE)} per dog)
+                                </li>
+                              )}
+                              {room.wheelchair && (
+                                <li className="inline-flex items-center gap-1.5 rounded-full bg-[#9a7b2f]/12 px-3 py-1.5">
+                                  <Accessibility className="size-3.5" /> Wheelchair accessible
+                                </li>
+                              )}
+                            </ul>
+                          )}
+                          {room.rateNote && <p className="mt-3 text-xs text-muted-foreground">{room.rateNote}</p>}
 
-                        {!isOpen && (
-                          <div className="mt-5">
-                            {gone ? (
-                              <span className="text-sm text-muted-foreground">Taken</span>
-                            ) : mine ? (
-                              <Button size="sm" variant="outline" onClick={() => setOpenId(room.id)}>
-                                <Check className="size-4" /> Your room: view or change
-                              </Button>
-                            ) : (
-                              <Button size="sm" onClick={() => setOpenId(room.id)}>
-                                Choose this room
-                              </Button>
-                            )}
-                          </div>
-                        )}
-                        {isOpen && <RoomForm room={room} mine={mine} data={data} token={token} onDone={() => setOpenId(null)} />}
+                          {!isOpen && (
+                            <div className="mt-auto pt-6">
+                              {gone ? (
+                                <span className="inline-flex h-12 w-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground">Taken</span>
+                              ) : mine ? (
+                                <button type="button" className={`${pillBtnOutline} w-full !ring-green-600 text-green-800`} onClick={() => setOpenId(room.id)}>
+                                  <Check className="size-4" /> Your room: view or change
+                                </button>
+                              ) : (
+                                <button type="button" className={`${pillBtn} w-full`} onClick={() => setOpenId(room.id)}>
+                                  Choose this room <ArrowRight className="size-4" />
+                                </button>
+                              )}
+                            </div>
+                          )}
+                          {isOpen && <RoomForm room={room} mine={mine} data={data} token={token} onDone={() => setOpenId(null)} />}
+                        </div>
                       </li>
                     );
                   })}

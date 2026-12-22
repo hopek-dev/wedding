@@ -1,7 +1,8 @@
 import { getSitePhotos } from "@/app/actions/photos";
 import { resolvePhoto } from "@/lib/site-photos";
 import Image from "next/image";
-import { Container, PageShell, pill } from "@/components/site/page-shell";
+import { ArrowUpRight, Gift, Plane } from "lucide-react";
+import { Container, PageShell } from "@/components/site/page-shell";
 import { Reveal } from "@/components/site/reveal";
 import { GIFTS } from "@/lib/site-content";
 
@@ -24,14 +25,30 @@ export default async function GiftListPage() {
               <p className="mx-auto max-w-md leading-relaxed font-light" style={{ fontFamily: "var(--font-cormorant), Georgia, serif", fontSize: "clamp(1.2rem, 2.1vw, 1.55rem)" }}>
                 {GIFTS.message}
               </p>
-              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                <a href={GIFTS.monzoUrl} target="_blank" rel="noopener noreferrer" className={`${pill} !h-auto flex-col gap-0.5 px-5 py-3`}>
-                  <span>Contribute to our honeymoon</span>
-                  <span className="text-[11px] font-light opacity-80">Pay by bank or card (Monzo)</span>
+              <div className="mt-8 grid gap-4">
+                <a href={GIFTS.monzoUrl} target="_blank" rel="noopener noreferrer" className={`group mx-auto flex w-full max-w-sm items-center gap-4 rounded-full px-4 py-3 text-left text-[#ffffec] shadow-[0_6px_18px_-6px_rgba(40,36,16,0.55)] ring-1 ring-black/10 transition-all hover:-translate-y-1 hover:shadow-[0_14px_26px_-8px_rgba(40,36,16,0.6)] active:translate-y-0 active:scale-[0.98] bg-[#3a3a3a]`}>
+                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white/15">
+                    <Plane className="size-5" strokeWidth={1.5} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-medium tracking-wide">Contribute to our honeymoon</span>
+                    <span className="block text-xs font-light opacity-80">Pay by bank or card (Monzo)</span>
+                  </span>
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/20 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                    <ArrowUpRight className="size-4" strokeWidth={2} />
+                  </span>
                 </a>
-                <a href={GIFTS.registryUrl} target="_blank" rel="noopener noreferrer" className={`${pill} !h-auto flex-col gap-0.5 !bg-[#7d7f52] px-5 py-3 !text-[#ffffec]`}>
-                  <span>Choose from our gift registry</span>
-                  <span className="text-[11px] font-light opacity-80">Opens on MyRegistry</span>
+                <a href={GIFTS.registryUrl} target="_blank" rel="noopener noreferrer" className={`group mx-auto flex w-full max-w-sm items-center gap-4 rounded-full px-4 py-3 text-left text-[#ffffec] shadow-[0_6px_18px_-6px_rgba(40,36,16,0.55)] ring-1 ring-black/10 transition-all hover:-translate-y-1 hover:shadow-[0_14px_26px_-8px_rgba(40,36,16,0.6)] active:translate-y-0 active:scale-[0.98] bg-[#7d7f52]`}>
+                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white/15">
+                    <Gift className="size-5" strokeWidth={1.5} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-medium tracking-wide">Choose from our gift registry</span>
+                    <span className="block text-xs font-light opacity-80">Opens on MyRegistry</span>
+                  </span>
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/20 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                    <ArrowUpRight className="size-4" strokeWidth={2} />
+                  </span>
                 </a>
               </div>
             </div>
