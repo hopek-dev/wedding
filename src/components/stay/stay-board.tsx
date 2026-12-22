@@ -205,12 +205,11 @@ function RoomingList({ selections }: { selections: RoomSelection[] }) {
         room.extraBed ? String(c.children) : "",
         String(c.cots),
         estimateTotal(room, c) === null ? "" : gbp(estimateTotal(room, c)),
-        [c.night_before ? "Night before requested" : "", c.early_checkin ? "Early check-in requested" : "", c.ramp ? "Needs ramp" : "", c.dogs ? `${c.dogs} dog${c.dogs === 1 ? "" : "s"}` : "", c.notes].filter(Boolean).join("; "),
+        [c.night_before ? "Night before requested" : "", c.ramp ? "Needs ramp" : "", c.dogs ? `${c.dogs} dog${c.dogs === 1 ? "" : "s"}` : "", c.notes].filter(Boolean).join("; "),
       ],
     };
   });
   const heads = ["ROOM", "GUESTS NAMES", "GUESTS CONTACT NO.", "GUESTS EMAIL", "MAXIMUM ROOM CAPACITY", "Z-BEDS / SOFA BED (children)", "TRAVEL COTS", "ROOM RATE incl. B&B and extras", "NOTES"];
-  const early = selections.filter((x) => x.early_checkin).length;
   const before = selections.filter((x) => x.night_before).length;
 
   async function copy() {
@@ -229,7 +228,7 @@ function RoomingList({ selections }: { selections: RoomSelection[] }) {
         <div>
           <h2 className="text-lg font-medium">Rooming list for Mulberry House</h2>
           <p className="text-sm text-muted-foreground">
-            {rows.length} room{rows.length === 1 ? "" : "s"} chosen so far{early > 0 ? ` · ${early} asked for early check-in (the venue allows three rooms)` : ""}{before > 0 ? ` · ${before} asked for the night before (venue answer due ${NIGHT_BEFORE_ANSWER})` : ""}. Guests choose on their own page; copy this when you are ready to send the list to the venue.
+            {rows.length} room{rows.length === 1 ? "" : "s"} chosen so far{before > 0 ? ` · ${before} asked for the night before (venue answer due ${NIGHT_BEFORE_ANSWER})` : ""}. Guests choose on their own page; copy this when you are ready to send the list to the venue.
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={copy} disabled={rows.length === 0}>

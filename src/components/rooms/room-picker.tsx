@@ -121,12 +121,6 @@ function RoomForm({ room, mine, data, token, onDone }: { room: Room; mine: RoomS
         </label>
       )}
       <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-1" checked={c.early_checkin} onChange={(e) => set("early_checkin", e.target.checked)} />
-        <span>
-          We&apos;d like early check-in from 12.30PM <span className="text-muted-foreground">(only three rooms can have it, and it can&apos;t be guaranteed. We&apos;ll let you know.)</span>
-        </span>
-      </label>
-      <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1" checked={c.night_before} onChange={(e) => set("night_before", e.target.checked)} />
         <span>
           We&apos;d also like the night before, {NIGHT_BEFORE}{" "}
