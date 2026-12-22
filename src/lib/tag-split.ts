@@ -17,7 +17,7 @@ export interface TagRow {
   unnamed: number; // +1s still to be named
 }
 
-export function tagSplit(guests: Guest[], status: Map<string, GuestStatus>): TagRow[] {
+export function tagSplit(guests: Guest[], status: Map<string, GuestStatus>, skip?: Set<string>): TagRow[] {
   const rows = new Map<string, TagRow>();
   const rowFor = (tag: string | null) => {
     const key = (tag ?? "").trim();
@@ -35,7 +35,7 @@ export function tagSplit(guests: Guest[], status: Map<string, GuestStatus>): Tag
     else r.notInvited++;
   }
   const byId = new Map(guests.map((g) => [g.id, g]));
-  for (const [hostId, n] of unnamedPlusOnes(guests)) {
+  for (const [hostId, n] of unnamedPlusOnes(guests, skip)) {
     const r = rowFor(byId.get(hostId)?.tag ?? null);
     r.unnamed += n;
     r.total += n;

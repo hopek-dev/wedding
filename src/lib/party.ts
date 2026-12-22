@@ -24,19 +24,33 @@ export function partyGreeting(members: Pick<Guest, "title" | "first_name">[]) {
 
 // Plus-ones that are allowed but not named yet, per host. The guest adds the
 // name on their RSVP; until then they still count toward the headcount.
-export function unnamedPlusOnes(guests: Pick<Guest, "id" | "plus_one_of" | "plus_ones_allowed">[]) {
+// Guests who have declined every event they were invited to (and have not accepted or still to answer any). Their
+// +1s will never be named or attend, so the counts leave them out (pass this set as `skip`).
+export function declinedEverywhere(rsvps: Array<{ guest_id: string; status: string }>) {
+  const seen = new Map<string, { declined: boolean; other: boolean }>();
+  for (const r of rsvps) {
+    if (r.status === "not_invited") continue;
+    const s = seen.get(r.guest_id) ?? { declined: false, other: false };
+    if (r.status === "declined") s.declined = true;
+    else s.other = true;
+    seen.set(r.guest_id, s);
+  }
+  return new Set([...seen].filter(([, s]) => s.declined && !s.other).map(([id]) => id));
+}
+
+export function unnamedPlusOnes(guests: Pick<Guest, "id" | "plus_one_of" | "plus_ones_allowed">[], skip?: Set<string>) {
   const named = new Map<string, number>();
   for (const g of guests) if (g.plus_one_of) named.set(g.plus_one_of, (named.get(g.plus_one_of) ?? 0) + 1);
   const open = new Map<string, number>();
   for (const g of guests) {
     const remaining = (g.plus_ones_allowed ?? 0) - (named.get(g.id) ?? 0);
-    if (!g.plus_one_of && remaining > 0) open.set(g.id, remaining);
+    if (!g.plus_one_of && remaining > 0 && !skip?.has(g.id)) open.set(g.id, remaining);
   }
   return open;
 }
 
-export function totalUnnamed(guests: Pick<Guest, "id" | "plus_one_of" | "plus_ones_allowed">[]) {
-  return [...unnamedPlusOnes(guests).values()].reduce((a, b) => a + b, 0);
+export function totalUnnamed(guests: Pick<Guest, "id" | "plus_one_of" | "plus_ones_allowed">[], skip?: Set<string>) {
+  return [...unnamedPlusOnes(guests, skip).values()].reduce((a, b) => a + b, 0);
 }
 
 // "Abdoul & Gladys Nizeyimana" when they share a surname, otherwise each full
@@ -69,7 +83,8 @@ export interface StatusTally {
 
 export function statusTally(
   guests: Pick<Guest, "id" | "plus_one_of" | "plus_ones_allowed">[],
-  statusOf: (guestId: string) => string | undefined
+  statusOf: (guestId: string) => string | undefined,
+  skip?: Set<string>
 ): StatusTally {
   const t: StatusTally = { confirmed: 0, awaiting: 0, declined: 0, notInvited: 0, total: 0, unnamed: 0 };
   const add = (s: string | undefined, n: number) => {
@@ -80,7 +95,7 @@ export function statusTally(
     t.total += n;
   };
   for (const g of guests) add(statusOf(g.id), 1);
-  for (const [hostId, n] of unnamedPlusOnes(guests)) {
+  for (const [hostId, n] of unnamedPlusOnes(guests, skip)) {
     add(statusOf(hostId), n);
     t.unnamed += n;
   }

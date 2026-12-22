@@ -23,7 +23,7 @@ import { RsvpLinkButton } from "@/components/guests/rsvp-link-button";
 import { DeleteGuestButton } from "@/components/guests/delete-guest-button";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format";
-import { partyFirstNames, statusTally, totalUnnamed, unnamedPlusOnes, type StatusTally } from "@/lib/party";
+import { declinedEverywhere, partyFirstNames, statusTally, totalUnnamed, unnamedPlusOnes, type StatusTally } from "@/lib/party";
 import { guestFullName, type RsvpStatus } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +40,8 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
     rsvpByGuestAndEvent.set(`${rsvp.guest_id}:${rsvp.event_id}`, rsvp.status);
   }
   const guestById = new Map(guests.map((g) => [g.id, g]));
+  // +1s of guests who declined everything are left out of the counts: they will never be named or attend.
+  const skipUnnamed = declinedEverywhere(rsvps);
   // What each guest has said they can't eat. It is stored against each event they answered for, so the same note can
   // appear several times: show each different note once.
   const dietaryByGuest = new Map<string, string[]>();
@@ -57,7 +59,7 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
     const tag = tagOf(g);
     if (tag) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
   }
-  for (const [hostId, n] of unnamedPlusOnes(guests)) {
+  for (const [hostId, n] of unnamedPlusOnes(guests, skipUnnamed)) {
     const tag = tagOf(guestById.get(hostId)!);
     if (tag) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + n);
   }
@@ -89,8 +91,8 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
     return mine.includes("confirmed") ? "confirmed" : mine.includes("invited") ? "invited" : mine.includes("declined") ? "declined" : undefined;
   };
   const tallies: Array<{ label: string; t: StatusTally }> = [
-    { label: "Overall", t: statusTally(guests, overallStatus) },
-    ...events.map((e) => ({ label: e.name, t: statusTally(guests, (id) => rsvpByGuestAndEvent.get(`${id}:${e.id}`)) })),
+    { label: "Overall", t: statusTally(guests, overallStatus, skipUnnamed) },
+    ...events.map((e) => ({ label: e.name, t: statusTally(guests, (id) => rsvpByGuestAndEvent.get(`${id}:${e.id}`), skipUnnamed) })),
   ];
 
   // Where guests are staying, as they chose on their RSVP. Guests who have declined everything are left out; +1s not named
@@ -114,9 +116,9 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
         <div className="min-w-0 flex-1 basis-64">
           <h1 className="font-heading text-2xl font-semibold tracking-tight">Guests</h1>
           <p className="text-sm text-muted-foreground">
-            {guests.length + totalUnnamed(guests)} guest{guests.length + totalUnnamed(guests) === 1 ? "" : "s"} expected
-            {totalUnnamed(guests) > 0
-              ? ` (${guests.length} named, ${totalUnnamed(guests)} +1${totalUnnamed(guests) === 1 ? "" : "s"} not named yet)`
+            {guests.length + totalUnnamed(guests, skipUnnamed)} guest{guests.length + totalUnnamed(guests, skipUnnamed) === 1 ? "" : "s"} expected
+            {totalUnnamed(guests, skipUnnamed) > 0
+              ? ` (${guests.length} named, ${totalUnnamed(guests, skipUnnamed)} +1${totalUnnamed(guests, skipUnnamed) === 1 ? "" : "s"} not named yet)`
               : ""}
             {guests.some((g) => ageGroupOf(g) !== "adult") ? ` · ${describeGuests(guestListCount(guests))}` : ""}
             . Mark a guest{" "}
@@ -212,7 +214,7 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
       {tags.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-muted-foreground">Guest list:</span>
-          {[{ key: "", label: "Everyone", n: guests.length + totalUnnamed(guests) }, ...tags.map(([t, n]) => ({ key: t, label: t, n }))].map(({ key, label, n }) => (
+          {[{ key: "", label: "Everyone", n: guests.length + totalUnnamed(guests, skipUnnamed) }, ...tags.map(([t, n]) => ({ key: t, label: t, n }))].map(({ key, label, n }) => (
             <Link
               key={key || "all"}
               href={filterHref(key, activeStay?.id ?? "")}

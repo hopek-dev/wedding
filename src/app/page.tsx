@@ -10,7 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { formatDateTime, formatGBP } from "@/lib/format";
 import { taskVisualStatus } from "@/lib/gantt";
 import { categoryTotals, guestCountsByEvent, resolvedEstimatedCost, totalVariance } from "@/lib/budget";
-import { statusTally, totalUnnamed } from "@/lib/party";
+import { declinedEverywhere, statusTally, totalUnnamed } from "@/lib/party";
 import { tagSplit } from "@/lib/tag-split";
 import { CategoryBarChart } from "@/components/budget/category-bar-chart";
 import { Landmark, UtensilsCrossed, Ship, MapPin, MessageCircle, TrendingUp, TrendingDown } from "lucide-react";
@@ -73,20 +73,22 @@ export default async function DashboardPage() {
     );
   }
   // One headcount everywhere: every person once, with +1s not named yet following their host's reply.
-  const everyone = statusTally(guests, (id) => guestStatus.get(id));
+  // (+1s of guests who declined everything are left out: they will never be named or attend)
+  const skipUnnamed = declinedEverywhere(rsvps);
+  const everyone = statusTally(guests, (id) => guestStatus.get(id), skipUnnamed);
   const confirmedCount = everyone.confirmed;
   const awaitingCount = everyone.awaiting;
   const declinedCount = everyone.declined;
   const notInvitedCount = everyone.notInvited;
 
-  const split = tagSplit(guests, guestStatus);
+  const split = tagSplit(guests, guestStatus, skipUnnamed);
   const splitTotal = split.reduce((a, r) => a + r.total, 0);
   const tagLabel = (t: string) => t || "No tag";
   const tagColors = ["bg-primary", "bg-primary/55", "bg-primary/30", "bg-muted-foreground/40"];
 
   const eventStats = (eventId: string) => {
     const status = new Map(rsvps.filter((r) => r.event_id === eventId).map((r) => [r.guest_id, r.status]));
-    return statusTally(guests, (id) => status.get(id));
+    return statusTally(guests, (id) => status.get(id), skipUnnamed);
   };
 
   const guestCounts = guestCountsByEvent(events.map((e) => e.id), rsvps, guests);
@@ -183,10 +185,10 @@ export default async function DashboardPage() {
             </CardHeader>
             <CardContent className="grid gap-3">
               <div>
-                <div className="text-2xl font-semibold">{guests.length + totalUnnamed(guests)} guests</div>
-                {totalUnnamed(guests) > 0 && (
+                <div className="text-2xl font-semibold">{guests.length + totalUnnamed(guests, skipUnnamed)} guests</div>
+                {totalUnnamed(guests, skipUnnamed) > 0 && (
                   <div className="text-xs text-muted-foreground">
-                    incl. {totalUnnamed(guests)} +1{totalUnnamed(guests) === 1 ? "" : "s"} not named yet
+                    incl. {totalUnnamed(guests, skipUnnamed)} +1{totalUnnamed(guests, skipUnnamed) === 1 ? "" : "s"} not named yet
                   </div>
                 )}
               </div>

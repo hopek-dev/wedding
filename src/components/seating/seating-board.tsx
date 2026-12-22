@@ -1,7 +1,7 @@
 "use client";
 
 import { Pencil } from "lucide-react";
-import { statusTally } from "@/lib/party";
+import { declinedEverywhere, statusTally } from "@/lib/party";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createTable, deleteAllTables, deleteTable, saveEventSeating, updateTable } from "@/app/actions/seating";
 import { SEATING_SETUP_SQL } from "@/lib/seating-setup-sql";
@@ -412,7 +412,7 @@ export function SeatingBoard({
   });
   // How everyone has answered for this event (seated or not), for the counts and the "Declined" list.
   // The same headcount as the rest of the planner: +1s not named yet follow their host (they can't be seated until named).
-  const tally = statusTally(guests, statusOf);
+  const tally = statusTally(guests, statusOf, declinedEverywhere(rsvps));
   const answered = { confirmed: tally.confirmed, invited: tally.awaiting, declined: tally.declined };
   const declinedUnseated = guests
     .filter((g) => statusOf(g.id) === "declined" && !seatedIds.has(g.id))
