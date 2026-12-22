@@ -402,7 +402,7 @@ export function RsvpForm({ party, token, preview = false }: { party: RsvpParty; 
         <h3 className="text-xl font-light tracking-[0.08em] uppercase" style={{ fontFamily: "var(--font-cormorant), Georgia, serif" }}>Where will you be staying?</h3>
         <p className="mt-1 text-sm text-muted-foreground">
           Optional. It helps us plan lifts and the end of the night.{" "}
-          <a href="/places-to-stay" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+          <a href={`/places-to-stay?g=${token}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
             See places to stay near the venue
           </a>
           .

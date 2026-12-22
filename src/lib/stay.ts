@@ -42,7 +42,9 @@ export interface StayHousehold {
   reply: "confirmed" | "awaiting"; // confirmed to any event, or still to answer
 }
 
-export function buildStayHouseholds(guests: Guest[], rsvps: GuestRsvp[]): StayHousehold[] {
+export const UNSURE_ID = "undecided"; // "Not sure yet" on the RSVP
+
+export function buildStayHouseholds(guests: Guest[], rsvps: GuestRsvp[], pick: string = MULBERRY_ID): StayHousehold[] {
   const out = declinedEverywhere(rsvps);
   const status = new Map<string, "confirmed" | "awaiting">();
   for (const r of rsvps) {
@@ -57,7 +59,7 @@ export function buildStayHouseholds(guests: Guest[], rsvps: GuestRsvp[]): StayHo
   }
   const rows: StayHousehold[] = [];
   for (const [hostId, members] of houses) {
-    const stayers = members.filter((m) => m.accommodation === MULBERRY_ID && !out.has(m.id));
+    const stayers = members.filter((m) => m.accommodation === pick && !out.has(m.id));
     if (stayers.length === 0) continue;
     const host = byId.get(hostId)!;
     const ordered = [host, ...members.filter((m) => m.id !== hostId)];
@@ -68,6 +70,12 @@ export function buildStayHouseholds(guests: Guest[], rsvps: GuestRsvp[]): StayHo
   return rows.sort((a, b) => a.host.first_name.localeCompare(b.host.first_name));
 }
 
+// Households where someone is "not sure yet" and nobody in the household has settled on Mulberry House: the people to ask.
+export function buildUnsureHouseholds(guests: Guest[], rsvps: GuestRsvp[]): StayHousehold[] {
+  const settled = new Set(buildStayHouseholds(guests, rsvps).map((h) => h.hostId));
+  return buildStayHouseholds(guests, rsvps, UNSURE_ID).filter((h) => !settled.has(h.hostId));
+}
+
 // ---------- messages ----------
 
 export const TEMPLATES = [
@@ -76,6 +84,12 @@ export const TEMPLATES = [
     label: "Choose your room",
     body:
       "Dear {first_name},\n\nYou told us you'd like to stay at Mulberry House on the night of {date}. You can now choose your room here:\n{rooms_link}\n\nIt only takes a couple of minutes: pick a room, add who is staying and any extras. Rooms are first come, first served, so please choose soon. For now rooms are confirmed for the night of the wedding only; we find out on 17th January whether the night before is possible, and you can ask for it when you choose. Once we've sent the list to Mulberry House, they will email you a payment link.\n\nWith love,\nVanessa & Hope",
+  },
+  {
+    key: "check_in",
+    label: "Not sure where you're staying",
+    body:
+      "Dear {first_name},\n\nWe noticed you are not yet sure where you will be staying on {date}. If you intend to stay at the venue, please select your room by 15th January 2027:\n{rooms_link}\n\nRooms at Mulberry House are first come, first served. If you'd rather stay somewhere else nearby, you can see the options here: {stay_link}\n\nWith love,\nVanessa & Hope",
   },
   {
     key: "reminder",
@@ -99,6 +113,7 @@ export function renderStayMessage(body: string, h: Pick<StayHousehold, "members"
   return body
     .replaceAll("{first_name}", partyFirstNames(h.members))
     .replaceAll("{date}", date)
+    .replaceAll("{stay_link}", `${WEDDING_SITE_URL}/places-to-stay?g=${h.host.rsvp_token}`)
     .replaceAll("{rooms_link}", `${WEDDING_SITE_URL}/rooms/${h.host.rsvp_token}`)
     .trim();
 }

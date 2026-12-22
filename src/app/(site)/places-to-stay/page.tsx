@@ -2,7 +2,7 @@ import { getSitePhotos } from "@/app/actions/photos";
 import { resolvePhoto } from "@/lib/site-photos";
 import Image from "next/image";
 import Link from "next/link";
-import { Clock, ExternalLink, MapPin, Star } from "lucide-react";
+import { ArrowRight, Clock, ExternalLink, MapPin, Star } from "lucide-react";
 import { Container, PageShell, SectionTitle, pill, pillOutline } from "@/components/site/page-shell";
 import { Reveal } from "@/components/site/reveal";
 import { StayMap } from "@/components/site/stay-map";
@@ -16,7 +16,15 @@ const serif = { fontFamily: "var(--font-cormorant), Georgia, serif" } as const;
 export const revalidate = 120;
 
 // The booking button for a place, or, where there is nothing to book yet, a plain notice saying so.
-function Book({ p, className = "" }: { p: (typeof STAY_PLACES)[number]; className?: string }) {
+function Book({ p, className = "", roomsToken }: { p: (typeof STAY_PLACES)[number]; className?: string; roomsToken?: string }) {
+  // a guest who arrived with their personal link goes straight to choosing their room
+  if (p.onSite && roomsToken) {
+    return (
+      <Link href={`/rooms/${roomsToken}`} className={`${pill} gap-2 whitespace-nowrap ${className}`}>
+        Choose your room <ArrowRight className="size-4" strokeWidth={1.6} />
+      </Link>
+    );
+  }
   if (p.bookingNotice) {
     return (
       <div className={`flex items-start gap-3 rounded-md border border-[#9a7b2f]/40 bg-[#9a7b2f]/8 px-4 py-3 text-[14px] leading-relaxed font-light ${className}`}>
@@ -32,7 +40,9 @@ function Book({ p, className = "" }: { p: (typeof STAY_PLACES)[number]; classNam
   );
 }
 
-export default async function StayPage() {
+export default async function StayPage({ searchParams }: { searchParams: Promise<{ g?: string }> }) {
+  const { g } = await searchParams;
+  const roomsToken = g && /^[A-Za-z0-9_-]{6,80}$/.test(g) ? g : undefined;
   const rows = await getSitePhotos();
   return (
     <PageShell
@@ -95,9 +105,9 @@ export default async function StayPage() {
                         {p.miles != null ? `${p.miles} miles from the venue` : "At the venue"}
                       </span>
                     </p>
-                    {photo && <Book p={p} className="mt-5 sm:ml-12" />}
+                    {photo && <Book p={p} roomsToken={roomsToken} className="mt-5 sm:ml-12" />}
                   </div>
-                  {!photo && <Book p={p} className="sm:w-64" />}
+                  {!photo && <Book p={p} roomsToken={roomsToken} className="sm:w-64" />}
                 </article>
               </Reveal>
             </li>

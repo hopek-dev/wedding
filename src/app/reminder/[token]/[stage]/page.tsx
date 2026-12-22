@@ -47,7 +47,7 @@ export default async function ReminderPage({ params }: Props) {
 
   // every link opens in a new tab so the reminder page stays where it was
   const rows = [
-    { label: "Where to Stay", note: "Hotels and rooms nearby", href: "/places-to-stay", Icon: BedDouble },
+    { label: "Where to Stay", note: "Hotels and rooms nearby", href: `/places-to-stay?g=${token}`, Icon: BedDouble },
     { label: "Gift Registry", note: "Choose a gift, or contribute to our honeymoon", href: "/gift-list", Icon: Gift },
     { label: "Add To Calendar", note: "Save the whole day to your calendar", href: "/calendar/all.ics", Icon: CalendarPlus },
     { label: "View Complete Schedule", note: "The plan for the day, arriving by 12.30PM", href: "/schedule", Icon: CalendarCheck },

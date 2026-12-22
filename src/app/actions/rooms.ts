@@ -111,7 +111,11 @@ export async function chooseRoom(token: string, roomId: string, choice: RoomChoi
         throw error;
       }
     }
+    // someone who was "not sure yet" has now picked a room, so they are staying at the venue
+    const unsureIds = house.members.filter((m) => m.accommodation === "undecided").map((m) => m.id as string);
+    if (unsureIds.length) await supabase.from("guests").update({ accommodation: "mulberry-house" }).in("id", unsureIds);
     revalidatePath("/stay");
+    revalidatePath("/guests");
     return { ok: true };
   } catch (err) {
     return fail(err);

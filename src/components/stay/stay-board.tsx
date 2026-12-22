@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { logStayMessage, saveStayHousehold, type StayData } from "@/app/actions/stay";
 import { adminReleaseRoom } from "@/app/actions/rooms";
 import { AREAS, BOOKABLE_ROOMS, NIGHT_BEFORE_ANSWER, ROOMS, estimateTotal, roomById, type RoomSelection } from "@/lib/rooms";
-import { STATUSES, TEMPLATES, buildStayHouseholds, renderStayMessage, templateLabel, type StayHousehold, type StayRow, type StayStatus, type TemplateKey } from "@/lib/stay";
+import { STATUSES, TEMPLATES, buildStayHouseholds, buildUnsureHouseholds, renderStayMessage, templateLabel, type StayHousehold, type StayRow, type StayStatus, type TemplateKey } from "@/lib/stay";
 import { formatPhone, whatsappLink } from "@/lib/whatsapp";
 import { partyFirstNames, partyFullName } from "@/lib/party";
 import { guestFullName } from "@/lib/supabase/types";
@@ -33,7 +33,9 @@ function Row({
   track,
   messages,
   rooms,
+  unsure = false,
 }: {
+  unsure?: boolean;
   h: StayHousehold;
   track: StayRow | undefined;
   messages: Array<{ template: string; sent_at: string }>;
@@ -44,7 +46,7 @@ function Row({
   const [reference, setReference] = useState(track?.reference ?? "");
   const [notes, setNotes] = useState(track?.notes ?? "");
   const [open, setOpen] = useState(false);
-  const [template, setTemplate] = useState<TemplateKey>(status === "booked" ? "booked_thanks" : messages.length ? "reminder" : "room_selection");
+  const [template, setTemplate] = useState<TemplateKey>(unsure ? "check_in" : status === "booked" ? "booked_thanks" : messages.length ? "reminder" : "room_selection");
   const [text, setText] = useState(() => renderStayMessage(TEMPLATES.find((t) => t.key === template)!.body, h));
 
   async function save(next: Partial<{ status: StayStatus; reference: string; notes: string }> = {}) {
@@ -97,14 +99,14 @@ function Row({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h3 className="font-medium">{names}</h3>
-            <span className={`rounded-full px-2 py-0.5 text-xs ${current.cls}`}>{current.label}</span>
+            {unsure ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Not sure yet</span> : <span className={`rounded-full px-2 py-0.5 text-xs ${current.cls}`}>{current.label}</span>}
             {h.reply === "awaiting" && <span className="rounded-full bg-secondary px-2 py-0.5 text-xs">RSVP awaited</span>}
           </div>
           <p className="text-sm text-muted-foreground">
-            {h.stayers.length} staying{h.stayers.length < h.members.length ? ` (${stayerNames})` : ""}
+            {unsure ? `${h.stayers.length} not sure yet` : `${h.stayers.length} staying`}{h.stayers.length < h.members.length ? ` (${stayerNames})` : ""}
             {h.phone ? ` · ${formatPhone(h.phone)}` : " · no phone number"}
           </p>
-          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
+          {!unsure && <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
             {rooms.length === 0 ? (
               <span className="text-muted-foreground">No room chosen yet</span>
             ) : (
@@ -117,7 +119,7 @@ function Row({
                 </span>
               ))
             )}
-          </p>
+          </p>}
           <p className="mt-0.5 text-xs text-muted-foreground">
             {last ? `Last message: ${templateLabel(last.template)}, ${day(last.sent_at)}${messages.length > 1 ? ` (${messages.length} sent)` : ""}` : "No message sent yet"}
           </p>
@@ -127,7 +129,7 @@ function Row({
         </Button>
       </div>
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-[10rem_1fr_1fr]">
+      {!unsure && <div className="mt-3 grid gap-2 sm:grid-cols-[10rem_1fr_1fr]">
         <label className="grid gap-1 text-xs text-muted-foreground">
           Booking
           <select
@@ -154,7 +156,7 @@ function Row({
           Notes
           <Input value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => save()} placeholder="Optional" />
         </label>
-      </div>
+      </div>}
 
       {open && (
         <div className="mt-4 grid gap-3 border-t pt-4">
@@ -281,6 +283,8 @@ export function StayBoard({ data }: { data: StayData }) {
     for (const x of data.selections) m.set(x.host_id, [...(m.get(x.host_id) ?? []), x]);
     return m;
   }, [data.selections]);
+  const unsure = useMemo(() => buildUnsureHouseholds(data.guests, data.rsvps), [data.guests, data.rsvps]);
+  const unsureToAsk = unsure.filter((h) => !msgsBy.has(h.hostId));
   const statusOf = (h: StayHousehold): StayStatus => trackBy.get(h.hostId)?.status ?? "not_booked";
   const guestsTotal = households.reduce((n, h) => n + h.stayers.length, 0);
   const booked = households.filter((h) => statusOf(h) === "booked");
@@ -338,6 +342,20 @@ export function StayBoard({ data }: { data: StayData }) {
         <p className="text-sm text-muted-foreground">No households match this view.</p>
       ) : (
         shown.map((h) => <Row key={h.hostId} h={h} track={trackBy.get(h.hostId)} messages={msgsBy.get(h.hostId) ?? []} rooms={roomsBy.get(h.hostId) ?? []} />)
+      )}
+
+      {unsure.length > 0 && (
+        <section className="grid gap-3">
+          <div>
+            <h2 className="text-lg font-medium">Not sure yet</h2>
+            <p className="text-sm text-muted-foreground">
+              {unsure.length} household{unsure.length === 1 ? "" : "s"} said &ldquo;Not sure yet&rdquo; for where they are staying{unsureToAsk.length > 0 ? ` · ${unsureToAsk.length} not asked yet` : ""}. Message them to ask if they&apos;d like a room. When they choose one they move up to the list above.
+            </p>
+          </div>
+          {unsure.map((h) => (
+            <Row key={h.hostId} unsure h={h} track={undefined} messages={msgsBy.get(h.hostId) ?? []} rooms={[]} />
+          ))}
+        </section>
       )}
 
       <RoomingList selections={data.selections} />
