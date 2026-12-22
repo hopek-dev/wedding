@@ -227,6 +227,16 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
         <p className="text-center text-xs text-muted-foreground">Nothing is paid on this page. Please pay at least two weeks before the wedding. Changes go through us.</p>
       </div>
 
+      <div className="flex flex-col items-center gap-4 rounded-lg bg-[#9a7b2f]/10 p-6 text-center ring-1 ring-[#9a7b2f]/30 sm:flex-row sm:text-left">
+        <BedDouble className="size-8 shrink-0 text-[#9a7b2f]" strokeWidth={1.5} />
+        <p className="flex-1 text-sm leading-relaxed">
+          <span className="font-medium">Prefer to stay somewhere else?</span> Mulberry House is optional. There are other hotels and B&amp;Bs nearby, and you&apos;re welcome to book any of them instead.
+        </p>
+        <a href="/places-to-stay" target="_blank" rel="noopener noreferrer" className={pillBtnOutline + " shrink-0 bg-card"}>
+          See other places to stay <ArrowRight className="size-4" />
+        </a>
+      </div>
+
       {!data.canChoose ? (
         <p className="rounded-md border bg-card p-5 text-center text-sm">You&apos;ve told us you can&apos;t make it, so rooms can&apos;t be chosen from this link. If that has changed, please get in touch.</p>
       ) : (
@@ -333,6 +343,8 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
           })}
         </>
       )}
+
+      <p className="text-center text-sm text-muted-foreground">Staying elsewhere? <a href="/places-to-stay" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">See other places to stay nearby</a>.</p>
 
       <p className="text-center text-sm text-muted-foreground">Questions about the rooms? Please ask us, or email Mulberry House reception at reception@mulberry-house.com.</p>
     </div>
