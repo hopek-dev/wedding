@@ -89,7 +89,7 @@ export const TEMPLATES = [
     key: "check_in",
     label: "Not sure where you're staying",
     body:
-      "Dear {first_name},\n\nWe noticed you are not yet sure where you will be staying on {date}. If you intend to stay at the venue, please select your room by 15th January 2027:\n{rooms_link}\n\nRooms at Mulberry House are first come, first served. If you'd rather stay somewhere else nearby, you can see the options here: {stay_link}\n\nWith love,\nVanessa & Hope",
+      "Dear {first_name},\n\nWe noticed you are not yet sure where you will be staying on {date}. If you intend to stay at the venue, please select your room by 15th January 2027:\n{rooms_link}\n\nRooms at Mulberry House are first come, first served. If you'll be staying somewhere else, or not staying overnight, you can tell us on the same page. You can also see other places to stay nearby here: {stay_link}\n\nWith love,\nVanessa & Hope",
   },
   {
     key: "reminder",

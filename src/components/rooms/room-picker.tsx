@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Accessibility, ArrowRight, Baby, BedDouble, CalendarCheck, CalendarClock, Check, Clock, Coffee, Dog, Footprints, Loader2, PoundSterling, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { chooseRoom, releaseRoom, type RoomPickerData } from "@/app/actions/rooms";
+import { chooseRoom, releaseRoom, setStayPlan, type RoomPickerData } from "@/app/actions/rooms";
 import { AREAS, DOG_PRICE, NIGHT_BEFORE, NIGHT_BEFORE_ANSWER, ROOMS, WEDDING_NIGHT, Z_BED_PRICE, checkChoice, emptyChoice, estimateTotal, type Room, type RoomChoice, type RoomSelection } from "@/lib/rooms";
 
 const pillBtn =
@@ -165,6 +165,19 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
   const mineBy = useMemo(() => new Map(data.mine.map((m) => [m.room_id, m])), [data.mine]);
   const taken = useMemo(() => new Set(data.takenIds), [data.takenIds]);
   const names = data.firstNames.join(" & ");
+  const router = useRouter();
+  const [planBusy, setPlanBusy] = useState(false);
+  const planNow = data.plan === "elsewhere" ? "staying somewhere else" : data.plan === "not-staying" ? "not staying overnight" : data.plan === "undecided" ? "not sure yet" : "";
+
+  async function plan(p: "elsewhere" | "not-staying") {
+    if (data.mine.length > 0 && !confirm("This will give up the room you chose, so someone else can have it. Continue?")) return;
+    setPlanBusy(true);
+    const r = await setStayPlan(token, p);
+    setPlanBusy(false);
+    if (!r.ok) return toast.error(r.error);
+    toast.success("Thank you, we've noted that.");
+    router.refresh();
+  }
 
   return (
     <div className="mx-auto grid max-w-4xl gap-12 sm:gap-14">
@@ -227,14 +240,32 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
         <p className="text-center text-xs text-muted-foreground">Nothing is paid on this page. Please pay at least two weeks before the wedding. Changes go through us.</p>
       </div>
 
-      <div className="flex flex-col items-center gap-4 rounded-lg bg-[#9a7b2f]/10 p-6 text-center ring-1 ring-[#9a7b2f]/30 sm:flex-row sm:text-left">
-        <BedDouble className="size-8 shrink-0 text-[#9a7b2f]" strokeWidth={1.5} />
-        <p className="flex-1 text-sm leading-relaxed">
-          <span className="font-medium">Prefer to stay somewhere else?</span> Mulberry House is optional. There are other hotels and B&amp;Bs nearby, and you&apos;re welcome to book any of them instead.
-        </p>
-        <a href="/places-to-stay" target="_blank" rel="noopener noreferrer" className={pillBtnOutline + " shrink-0 bg-card"}>
-          See other places to stay <ArrowRight className="size-4" />
-        </a>
+      <div className="grid gap-5 rounded-lg bg-[#9a7b2f]/10 p-6 ring-1 ring-[#9a7b2f]/30 sm:p-7">
+        <div className="flex items-start gap-4">
+          <BedDouble className="mt-0.5 size-8 shrink-0 text-[#9a7b2f]" strokeWidth={1.5} />
+          <div>
+            <p className="text-lg font-medium">Not staying at Mulberry House?</p>
+            <p className="mt-1 text-sm leading-relaxed">
+              That&apos;s completely fine. Mulberry House is optional, and there are other hotels and B&amp;Bs nearby. Just let us know, so we can free up the rooms for others.
+            </p>
+            {planNow && data.plan !== "mulberry-house" && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                At the moment we have you down as <strong className="font-medium text-foreground">{planNow}</strong>.
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <button type="button" className={pillBtnOutline + " bg-card"} disabled={planBusy || data.plan === "elsewhere"} onClick={() => plan("elsewhere")}>
+            {data.plan === "elsewhere" && <Check className="size-4" />} I&apos;m staying elsewhere
+          </button>
+          <button type="button" className={pillBtnOutline + " bg-card"} disabled={planBusy || data.plan === "not-staying"} onClick={() => plan("not-staying")}>
+            {data.plan === "not-staying" && <Check className="size-4" />} Not staying overnight
+          </button>
+          <a href="/places-to-stay" target="_blank" rel="noopener noreferrer" className={pillBtnOutline + " bg-card"}>
+            See other places <ArrowRight className="size-4" />
+          </a>
+        </div>
       </div>
 
       {!data.canChoose ? (

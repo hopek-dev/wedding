@@ -46,6 +46,7 @@ export interface RoomPickerData {
   mine: RoomSelection[];
   takenIds: string[]; // held by other households
   canChoose: boolean;
+  plan: string; // what they've told us so far: mulberry-house, undecided, elsewhere, not-staying, or another place
 }
 
 export async function getRoomPicker(token: string): Promise<Result<{ data: RoomPickerData }>> {
@@ -67,6 +68,11 @@ export async function getRoomPicker(token: string): Promise<Result<{ data: RoomP
         mine: all.filter((r) => r.host_id === house.hostId),
         takenIds: all.filter((r) => r.host_id !== house.hostId).map((r) => r.room_id),
         canChoose: !house.allDeclined,
+        plan: house.members.some((m) => m.accommodation === "mulberry-house")
+          ? "mulberry-house"
+          : house.members.some((m) => m.accommodation === "undecided")
+            ? "undecided"
+            : ((house.host.accommodation as string | null) ?? house.members.find((m) => m.accommodation)?.accommodation ?? "") as string,
       },
     };
   } catch (err) {
@@ -114,6 +120,29 @@ export async function chooseRoom(token: string, roomId: string, choice: RoomChoi
     // someone who was "not sure yet" has now picked a room, so they are staying at the venue
     const unsureIds = house.members.filter((m) => m.accommodation === "undecided").map((m) => m.id as string);
     if (unsureIds.length) await supabase.from("guests").update({ accommodation: "mulberry-house" }).in("id", unsureIds);
+    revalidatePath("/stay");
+    revalidatePath("/guests");
+    return { ok: true };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+// A guest answers "staying elsewhere" or "not staying overnight" from their rooms page. Anyone in the household who was
+// at Mulberry House or not sure moves to that answer, and any rooms the household held go back to the pool.
+export async function setStayPlan(token: string, plan: "elsewhere" | "not-staying"): Promise<Result> {
+  try {
+    if (plan !== "elsewhere" && plan !== "not-staying") return { ok: false, error: "That isn't an option." };
+    const house = await householdFor(token);
+    if (!house) return { ok: false, error: "We couldn't find that link." };
+    const supabase = createServiceClient();
+    const ids = house.members.filter((m) => !m.accommodation || m.accommodation === "undecided" || m.accommodation === "mulberry-house").map((m) => m.id as string);
+    if (ids.length) {
+      const { error } = await supabase.from("guests").update({ accommodation: plan }).in("id", ids);
+      if (error) throw error;
+    }
+    const { error: e2 } = await supabase.from("stay_room_selections").delete().eq("host_id", house.hostId);
+    if (e2) throw e2;
     revalidatePath("/stay");
     revalidatePath("/guests");
     return { ok: true };
