@@ -14,6 +14,7 @@ const links = [
   { href: "/invitations", label: "Invites" },
   { href: "/countdown", label: "Countdown" },
   { href: "/seating", label: "Seating" },
+  { href: "/stay", label: "Stay" },
   { href: "/registry", label: "Registry" },
   { href: "/photos", label: "Photos" },
   { href: "/budget", label: "Budget" },

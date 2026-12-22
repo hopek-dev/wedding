@@ -1,0 +1,104 @@
+import type { Guest, GuestRsvp } from "@/lib/supabase/types";
+import { declinedEverywhere, partyFirstNames } from "@/lib/party";
+import { formatOrdinalDate } from "@/lib/format";
+import { normalizePhone } from "@/lib/whatsapp";
+import { WEDDING } from "@/lib/site-content";
+import { WEDDING_SITE_URL } from "@/lib/site";
+
+// Households staying at Mulberry House: the people who chose it on their RSVP, grouped by invitation (the invited
+// guest and their plus-ones). A household can ask for more than one room.
+
+export const MULBERRY_ID = "mulberry-house";
+export const VENUE_ROOMS = 25; // the rooms and cottages the venue holds for the wedding (see STAY.intro)
+
+export type StayStatus = "not_booked" | "booked" | "cancelled";
+export const STATUSES: Array<{ value: StayStatus; label: string; cls: string }> = [
+  { value: "not_booked", label: "Not booked", cls: "bg-amber-100 text-amber-900" },
+  { value: "booked", label: "Booked", cls: "bg-green-100 text-green-800" },
+  { value: "cancelled", label: "Changed plans", cls: "bg-muted text-muted-foreground" },
+];
+
+export interface StayRow {
+  host_id: string;
+  status: StayStatus;
+  rooms: number;
+  reference: string;
+  notes: string;
+  updated_at: string;
+}
+export interface StayMessageRow {
+  id: string;
+  host_id: string;
+  template: string;
+  sent_at: string;
+}
+
+export interface StayHousehold {
+  hostId: string;
+  host: Guest;
+  members: Guest[]; // everyone on the invitation, named
+  stayers: Guest[]; // those who chose Mulberry House
+  phone: string | null; // digits, from the host or else the first member with a number
+  reply: "confirmed" | "awaiting"; // confirmed to any event, or still to answer
+}
+
+export function buildStayHouseholds(guests: Guest[], rsvps: GuestRsvp[]): StayHousehold[] {
+  const out = declinedEverywhere(rsvps);
+  const status = new Map<string, "confirmed" | "awaiting">();
+  for (const r of rsvps) {
+    if (r.status === "confirmed") status.set(r.guest_id, "confirmed");
+    else if (r.status === "invited" && status.get(r.guest_id) !== "confirmed") status.set(r.guest_id, "awaiting");
+  }
+  const byId = new Map(guests.map((g) => [g.id, g]));
+  const houses = new Map<string, Guest[]>();
+  for (const g of guests) {
+    const key = g.plus_one_of && byId.has(g.plus_one_of) ? g.plus_one_of : g.id;
+    houses.set(key, [...(houses.get(key) ?? []), g]);
+  }
+  const rows: StayHousehold[] = [];
+  for (const [hostId, members] of houses) {
+    const stayers = members.filter((m) => m.accommodation === MULBERRY_ID && !out.has(m.id));
+    if (stayers.length === 0) continue;
+    const host = byId.get(hostId)!;
+    const ordered = [host, ...members.filter((m) => m.id !== hostId)];
+    const phone = ordered.map((m) => normalizePhone(m.phone)).find(Boolean) ?? null;
+    const confirmed = stayers.some((m) => status.get(m.id) === "confirmed");
+    rows.push({ hostId, host, members: ordered, stayers, phone, reply: confirmed ? "confirmed" : "awaiting" });
+  }
+  return rows.sort((a, b) => a.host.first_name.localeCompare(b.host.first_name));
+}
+
+// ---------- messages ----------
+
+export const TEMPLATES = [
+  {
+    key: "room_selection",
+    label: "Choose your room",
+    body:
+      "Dear {first_name},\n\nYou told us you'd like to stay at Mulberry House on the night of {date}. You can now choose your room here:\n{rooms_link}\n\nIt only takes a couple of minutes: pick a room, add who is staying and any extras. Rooms are first come, first served, so please choose soon. Once we've sent the list to Mulberry House, they will email you a payment link.\n\nWith love,\nVanessa & Hope",
+  },
+  {
+    key: "reminder",
+    label: "Room reminder",
+    body:
+      "Dear {first_name},\n\nA gentle reminder: you told us you'd like to stay at Mulberry House on {date}, but we don't have your room choice yet. The rooms are limited and go to whoever picks first:\n{rooms_link}\n\nIf your plans have changed, just let us know.\n\nWith love,\nVanessa & Hope",
+  },
+  {
+    key: "booked_thanks",
+    label: "Room confirmed",
+    body:
+      "Dear {first_name},\n\nThank you for choosing your room at Mulberry House for {date}. We're so glad you'll be staying with us.\n\nPlease arrive by *12.30PM* for the ceremony. Check-in is from 2.00PM, and breakfast is 8.30 to 10.00AM. If anything changes, let us know.\n\nWith love,\nVanessa & Hope",
+  },
+  { key: "custom", label: "Write my own", body: "Dear {first_name},\n\n" },
+] as const;
+export type TemplateKey = (typeof TEMPLATES)[number]["key"];
+export const templateLabel = (key: string) => TEMPLATES.find((t) => t.key === key)?.label ?? key;
+
+export function renderStayMessage(body: string, h: Pick<StayHousehold, "members" | "host">) {
+  const date = formatOrdinalDate(new Date(`${WEDDING.date}T00:00:00Z`), { weekday: "long", month: "long", year: "numeric", timeZone: "UTC" });
+  return body
+    .replaceAll("{first_name}", partyFirstNames(h.members))
+    .replaceAll("{date}", date)
+    .replaceAll("{rooms_link}", `${WEDDING_SITE_URL}/rooms/${h.host.rsvp_token}`)
+    .trim();
+}
