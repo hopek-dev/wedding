@@ -75,7 +75,7 @@ export const TEMPLATES = [
     key: "room_selection",
     label: "Choose your room",
     body:
-      "Dear {first_name},\n\nYou told us you'd like to stay at Mulberry House on the night of {date}. You can now choose your room here:\n{rooms_link}\n\nIt only takes a couple of minutes: pick a room, add who is staying and any extras. Rooms are first come, first served, so please choose soon. Once we've sent the list to Mulberry House, they will email you a payment link.\n\nWith love,\nVanessa & Hope",
+      "Dear {first_name},\n\nYou told us you'd like to stay at Mulberry House on the night of {date}. You can now choose your room here:\n{rooms_link}\n\nIt only takes a couple of minutes: pick a room, add who is staying and any extras. Rooms are first come, first served, so please choose soon. For now rooms are confirmed for the night of the wedding only; we find out on 17th January whether the night before is possible, and you can ask for it when you choose. Once we've sent the list to Mulberry House, they will email you a payment link.\n\nWith love,\nVanessa & Hope",
   },
   {
     key: "reminder",

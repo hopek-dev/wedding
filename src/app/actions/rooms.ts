@@ -91,6 +91,7 @@ export async function chooseRoom(token: string, roomId: string, choice: RoomChoi
       dogs: Number(choice.dogs),
       ramp: !!choice.ramp && room.area.startsWith("courtyard"),
       early_checkin: !!choice.early_checkin,
+      night_before: !!choice.night_before,
       notes: String(choice.notes ?? "").trim().slice(0, 500),
     };
     const problem = checkChoice(room, clean);

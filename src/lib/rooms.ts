@@ -1,3 +1,6 @@
+import { WEDDING } from "@/lib/site-content";
+import { formatOrdinalDate } from "@/lib/format";
+
 // The rooms Mulberry House holds for the wedding, from the venue's rooming list (Jan to Dec 2027). Guests choose a room on
 // /rooms/[their link]; the planner turns the choices into the venue's rooming list (see /stay).
 
@@ -27,6 +30,17 @@ export interface Room {
   features: string[];
   reserved?: string; // not offered to guests: why
 }
+
+// Rooms are confirmed for the night of the wedding only. Whether the venue can also offer the night before is not known
+// until 17th January, so guests can ask for it and we tell them then.
+const nightOf = (offset: number) => {
+  const d = new Date(`${WEDDING.date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + offset);
+  return formatOrdinalDate(d, { weekday: "long", month: "long", year: "numeric", timeZone: "UTC" });
+};
+export const WEDDING_NIGHT = nightOf(0);
+export const NIGHT_BEFORE = nightOf(-1);
+export const NIGHT_BEFORE_ANSWER = "17th January";
 
 export const Z_BED_PRICE = 15; // per person per night, includes breakfast and linen
 export const DOG_PRICE = 15; // per dog, includes a bed, treats and a water bowl
@@ -66,6 +80,7 @@ export interface RoomChoice {
   dogs: number;
   ramp: boolean; // needs the portable ramp (courtyard rooms)
   early_checkin: boolean; // would like the 12.30PM early check-in, which the venue cannot guarantee
+  night_before: boolean; // would also like the night before the wedding, if the venue can offer it (known on 17th January)
   notes: string;
 }
 
@@ -102,4 +117,4 @@ export function checkChoice(room: Room, c: RoomChoice): string | null {
   return null;
 }
 
-export const emptyChoice = (): RoomChoice => ({ guest_names: "", phone: "", email: "", adults: 2, children: 0, cots: 0, dogs: 0, ramp: false, early_checkin: false, notes: "" });
+export const emptyChoice = (): RoomChoice => ({ guest_names: "", phone: "", email: "", adults: 2, children: 0, cots: 0, dogs: 0, ramp: false, early_checkin: false, night_before: false, notes: "" });

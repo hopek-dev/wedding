@@ -7,7 +7,7 @@ import { Accessibility, Check, Dog, Footprints, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { chooseRoom, releaseRoom, type RoomPickerData } from "@/app/actions/rooms";
-import { AREAS, DOG_PRICE, ROOMS, Z_BED_PRICE, checkChoice, emptyChoice, estimateTotal, type Room, type RoomChoice, type RoomSelection } from "@/lib/rooms";
+import { AREAS, DOG_PRICE, NIGHT_BEFORE, NIGHT_BEFORE_ANSWER, ROOMS, WEDDING_NIGHT, Z_BED_PRICE, checkChoice, emptyChoice, estimateTotal, type Room, type RoomChoice, type RoomSelection } from "@/lib/rooms";
 
 const serif = { fontFamily: "var(--font-cormorant), Georgia, serif" } as const;
 const selectCls = "h-10 rounded-md border bg-background px-2 text-sm";
@@ -27,7 +27,7 @@ function RoomForm({ room, mine, data, token, onDone }: { room: Room; mine: RoomS
   const router = useRouter();
   const [c, setC] = useState<RoomChoice>(() =>
     mine
-      ? { guest_names: mine.guest_names, phone: mine.phone, email: mine.email, adults: mine.adults, children: mine.children, cots: mine.cots, dogs: mine.dogs, ramp: mine.ramp, early_checkin: mine.early_checkin, notes: mine.notes }
+      ? { guest_names: mine.guest_names, phone: mine.phone, email: mine.email, adults: mine.adults, children: mine.children, cots: mine.cots, dogs: mine.dogs, ramp: mine.ramp, early_checkin: mine.early_checkin, night_before: mine.night_before ?? false, notes: mine.notes }
       : { ...emptyChoice(), guest_names: data.stayingNames.join(" & "), phone: data.phone, email: data.email, adults: Math.min(Math.max(data.stayingNames.length, 1), room.maxAdults) }
   );
   const [busy, setBusy] = useState(false);
@@ -123,6 +123,13 @@ function RoomForm({ room, mine, data, token, onDone }: { room: Room; mine: RoomS
           We&apos;d like early check-in from 12.30PM <span className="text-muted-foreground">(only three rooms can have it, and it can&apos;t be guaranteed. We&apos;ll let you know.)</span>
         </span>
       </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1" checked={c.night_before} onChange={(e) => set("night_before", e.target.checked)} />
+        <span>
+          We&apos;d also like the night before, {NIGHT_BEFORE}{" "}
+          <span className="text-muted-foreground">(the venue can&apos;t confirm this until {NIGHT_BEFORE_ANSWER}; we&apos;ll tell you then. Your room is held for the wedding night either way.)</span>
+        </span>
+      </label>
       <Field label="Anything else the venue should know (optional)">
         <Input value={c.notes} onChange={(e) => set("notes", e.target.value)} />
       </Field>
@@ -163,6 +170,9 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
           {names ? `Hello ${names}, ` : ""}here are the rooms Mulberry House is holding for our guests.
         </p>
         <ul className="grid gap-2 rounded-md border bg-card/60 p-5 text-sm">
+          <li>
+            Rooms are confirmed for <b className="font-medium">the night of the wedding, {WEDDING_NIGHT}</b>. The venue can&apos;t yet say whether rooms are free the night before ({NIGHT_BEFORE}); we&apos;ll find out on <b className="font-medium">{NIGHT_BEFORE_ANSWER}</b> and tell you straight away. You can ask for the night before when you choose your room.
+          </li>
           <li>Choose your room below, and tell us who is staying. We send everyone&apos;s choices to Mulberry House, who then <b className="font-medium">email you a payment link</b>. Nothing is paid here.</li>
           <li>Rooms are chosen on a first come, first served basis. A room can only be held by one booking.</li>
           <li>Rates are per night, include bed and breakfast, and are based on 2 people. Check-in is from 2.00PM; breakfast is 8.30 to 10.00AM; check-out is by 10.00AM.</li>
