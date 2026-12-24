@@ -284,7 +284,7 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
               <p className="flex items-center gap-2 font-medium">
                 <Check className="size-4" /> Your {data.mine.length === 1 ? "room" : "rooms"}: {data.mine.map((m) => ROOMS.find((r) => r.id === m.room_id)?.name).join(", ")}
               </p>
-              <p className="mt-1">We&apos;ll send the list to Mulberry House, who will email your payment link. You can change your choice below until then.</p>
+              <p className="mt-1">Once we have your booking details, we&apos;ll share them with Mulberry House, who will email your payment link. You can change your choice below until then.</p>
             </div>
           )}
 
