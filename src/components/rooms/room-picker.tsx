@@ -244,7 +244,7 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
             <span className="font-medium">Your luggage on the day:</span> rooms are ready from 2.00PM, after the ceremony. If you&apos;re driving, keep your bags in the car. Otherwise the venue will keep them in a safe place and you can collect them later.
           </p>
         </div>
-        <p className="text-center text-xs text-muted-foreground">Nothing is paid on this page. Please pay at least two weeks before the wedding. Changes go through us.</p>
+        <p className="text-center text-xs text-muted-foreground">Nothing is paid on this page. Please pay at least two weeks before the wedding.</p>
       </div>
 
       <div className="grid gap-5 rounded-lg bg-[#9a7b2f]/10 p-6 ring-1 ring-[#9a7b2f]/30 sm:p-7">
@@ -289,7 +289,8 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
           )}
 
           {AREAS.map((area) => {
-            const rooms = ROOMS.filter((r) => r.area === area.id && !r.reserved);
+            // rooms with a photo first, otherwise in the venue's order
+            const rooms = ROOMS.filter((r) => r.area === area.id && !r.reserved).sort((a, b) => Number(!!roomPhoto(b)) - Number(!!roomPhoto(a)));
             return (
               <section key={area.id} className="grid gap-8">
                 <div className="text-center">
