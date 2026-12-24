@@ -31,7 +31,7 @@ export default async function GiftListPage() {
                     <Plane className="size-5" strokeWidth={1.5} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-base font-medium tracking-wide">Contribute to our honeymoon</span>
+                    <span className="block text-base font-medium tracking-wide">Contribute to our honeymoon 😍</span>
                   </span>
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/20 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                     <ArrowUpRight className="size-4" strokeWidth={2} />
