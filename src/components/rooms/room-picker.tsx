@@ -241,7 +241,7 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
             <Luggage className="size-5" strokeWidth={1.6} />
           </span>
           <p className="text-[15px] leading-relaxed">
-            <span className="font-medium">Arriving before check-in?</span> Keep your bags in the car if you&apos;re driving, or the venue will look after them safely and you can collect them later.
+            <span className="font-medium">Your luggage on the day:</span> rooms are ready from 2.00PM, after the ceremony. If you&apos;re driving, keep your bags in the car. Otherwise the venue will keep them in a safe place and you can collect them later.
           </p>
         </div>
         <p className="text-center text-xs text-muted-foreground">Nothing is paid on this page. Please pay at least two weeks before the wedding. Changes go through us.</p>
