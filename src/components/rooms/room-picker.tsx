@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Accessibility, ArrowRight, Baby, BedDouble, CalendarCheck, CalendarClock, Check, Clock, Coffee, Dog, Footprints, Loader2, PoundSterling, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { chooseRoom, releaseRoom, setStayPlan, type RoomPickerData } from "@/app/actions/rooms";
-import { AREAS, DOG_PRICE, NIGHT_BEFORE, NIGHT_BEFORE_ANSWER, ROOMS, WEDDING_NIGHT, Z_BED_PRICE, checkChoice, emptyChoice, estimateTotal, type Room, type RoomChoice, type RoomSelection } from "@/lib/rooms";
+import { AREAS, DOG_PRICE, NIGHT_BEFORE, NIGHT_BEFORE_ANSWER, ROOMS, WEDDING_NIGHT, roomPhoto, Z_BED_PRICE, checkChoice, emptyChoice, estimateTotal, type Room, type RoomChoice, type RoomSelection } from "@/lib/rooms";
 
 const pillBtn =
   "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-8 text-sm font-medium tracking-wide text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:opacity-90 disabled:pointer-events-none disabled:opacity-50";
@@ -124,7 +125,7 @@ function RoomForm({ room, mine, data, token, onDone }: { room: Room; mine: RoomS
         <input type="checkbox" className="mt-1" checked={c.night_before} onChange={(e) => set("night_before", e.target.checked)} />
         <span>
           We&apos;d also like the night before, {NIGHT_BEFORE}{" "}
-          <span className="text-muted-foreground">(the venue can&apos;t confirm this until {NIGHT_BEFORE_ANSWER}; we&apos;ll tell you then. Your room is held for the wedding night either way.)</span>
+          <span className="text-muted-foreground">(this depends on that night not being booked for another wedding, so we won&apos;t know until {NIGHT_BEFORE_ANSWER}. We&apos;ll tell you then. Your room is held for the wedding night either way.)</span>
         </span>
       </label>
       <Field label="Anything else the venue should know (optional)">
@@ -303,6 +304,11 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
                         } ${gone ? "opacity-60" : !isOpen ? "hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgba(0,0,0,0.04),0_22px_40px_-18px_rgba(70,62,30,0.5)]" : ""} ${isOpen ? "sm:col-span-2" : ""}`}
                       >
                         <span className={`h-1.5 w-full ${mine ? "bg-green-600" : "bg-[#9a7b2f]/70"}`} aria-hidden />
+                        {roomPhoto(room) && (
+                          <div className="relative aspect-[3/2] w-full bg-secondary">
+                            <Image src={roomPhoto(room)!} alt={`${room.name}, ${room.type}`} fill sizes="(min-width: 640px) 420px, 92vw" className="object-cover" />
+                          </div>
+                        )}
                         <div className="flex flex-1 flex-col p-6 sm:p-7">
                           <div className="flex items-start justify-between gap-4">
                             <div>

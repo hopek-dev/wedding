@@ -32,7 +32,7 @@ export interface Room {
 }
 
 // Rooms are confirmed for the night of the wedding only. Whether the venue can also offer the night before is not known
-// until 17th January, so guests can ask for it and we tell them then.
+// until 18th January (it depends on that night not being booked for another wedding), so guests can ask for it and we tell them then.
 const nightOf = (offset: number) => {
   const d = new Date(`${WEDDING.date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + offset);
@@ -40,7 +40,7 @@ const nightOf = (offset: number) => {
 };
 export const WEDDING_NIGHT = nightOf(0);
 export const NIGHT_BEFORE = nightOf(-1);
-export const NIGHT_BEFORE_ANSWER = "17th January";
+export const NIGHT_BEFORE_ANSWER = "18th January";
 
 export const Z_BED_PRICE = 15; // per person per night, includes breakfast and linen
 export const DOG_PRICE = 15; // per dog, includes a bed, treats and a water bowl
@@ -80,7 +80,7 @@ export interface RoomChoice {
   dogs: number;
   ramp: boolean; // needs the portable ramp (courtyard rooms)
   early_checkin: boolean; // would like the 12.30PM early check-in, which the venue cannot guarantee
-  night_before: boolean; // would also like the night before the wedding, if the venue can offer it (known on 17th January)
+  night_before: boolean; // would also like the night before the wedding, if the venue can offer it (known on 18th January)
   notes: string;
 }
 
@@ -118,3 +118,15 @@ export function checkChoice(room: Room, c: RoomChoice): string | null {
 }
 
 export const emptyChoice = (): RoomChoice => ({ guest_names: "", phone: "", email: "", adults: 2, children: 0, cots: 0, dogs: 0, ramp: false, early_checkin: false, night_before: false, notes: "" });
+
+// A photo for each kind of room (the venue's photos are per room type). Briar, with its two double beds, has its own.
+const PHOTO_BY_TYPE: Record<string, string> = {
+  "Classic House Double": "/rooms/classic-house-double.png",
+  "Deluxe House Double": "/rooms/deluxe-house-double.png",
+  "Superior Double Room": "/rooms/superior-double.png",
+  "Small Double Room": "/rooms/small-double.png",
+};
+export function roomPhoto(room: Pick<Room, "id" | "type">): string | null {
+  if (room.id === "briar") return "/rooms/family-two-beds.png";
+  return PHOTO_BY_TYPE[room.type] ?? null;
+}

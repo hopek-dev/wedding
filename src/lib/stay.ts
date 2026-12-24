@@ -4,6 +4,7 @@ import { formatOrdinalDate } from "@/lib/format";
 import { normalizePhone } from "@/lib/whatsapp";
 import { WEDDING } from "@/lib/site-content";
 import { WEDDING_SITE_URL } from "@/lib/site";
+import { NIGHT_BEFORE, NIGHT_BEFORE_ANSWER } from "@/lib/rooms";
 
 // Households staying at Mulberry House: the people who chose it on their RSVP, grouped by invitation (the invited
 // guest and their plus-ones). A household can ask for more than one room.
@@ -83,25 +84,25 @@ export const TEMPLATES = [
     key: "room_selection",
     label: "Choose your room",
     body:
-      "Dear {first_name},\n\nYou told us you'd like to stay at Mulberry House on the night of {date}. You can now choose your room here:\n{rooms_link}\n\nIt only takes a couple of minutes: pick a room, add who is staying and any extras. Rooms are first come, first served, so please choose soon. For now rooms are confirmed for the night of the wedding only; we find out on 17th January whether the night before is possible, and you can ask for it when you choose. Once we've sent the list to Mulberry House, they will email you a payment link.\n\nWith love,\nVanessa & Hope",
+      "Dear {first_name},\n\nYou told us you'd like to stay at Mulberry House on the night of {date}. You can now choose your room here:\n{rooms_link}\n\nIt only takes a couple of minutes: pick a room, add who is staying and any extras. Rooms are first come, first served, so please choose soon.\n\n*The night of the wedding* ({date}) is available to book now.\n*The night before* ({night_before}) depends on that night not being booked for another wedding, so we won't know until *{night_before_answer}*. You can ask for it when you choose your room, and we'll tell you as soon as we know. Your room is held for the wedding night either way.\n\nOnce we've sent the list to Mulberry House, they will email you a payment link.\n\nWith love,\nVanessa & Hope",
   },
   {
     key: "check_in",
     label: "Not sure where you're staying",
     body:
-      "Dear {first_name},\n\nWe noticed you are not yet sure where you will be staying on {date}. If you intend to stay at the venue, please select your room by 15th January 2027:\n{rooms_link}\n\nRooms at Mulberry House are first come, first served. If you'll be staying somewhere else, or not staying overnight, you can tell us on the same page. You can also see other places to stay nearby here: {stay_link}\n\nWith love,\nVanessa & Hope",
+      "Dear {first_name},\n\nWe noticed you are not yet sure where you will be staying on {date}. If you intend to stay at the venue, please select your room by 15th January 2027:\n{rooms_link}\n\nRooms at Mulberry House are first come, first served. You can book the night of the wedding now; the night before ({night_before}) depends on another wedding not being booked, so we'll only know by {night_before_answer}. If you'll be staying somewhere else, or not staying overnight, you can tell us on the same page. You can also see other places to stay nearby here: {stay_link}\n\nWith love,\nVanessa & Hope",
   },
   {
     key: "reminder",
     label: "Room reminder",
     body:
-      "Dear {first_name},\n\nA gentle reminder: you told us you'd like to stay at Mulberry House on {date}, but we don't have your room choice yet. The rooms are limited and go to whoever picks first:\n{rooms_link}\n\nIf your plans have changed, just let us know.\n\nWith love,\nVanessa & Hope",
+      "Dear {first_name},\n\nA gentle reminder: you told us you'd like to stay at Mulberry House on {date}, but we don't have your room choice yet. The rooms are limited and go to whoever picks first:\n{rooms_link}\n\nThe night of the wedding is available now. If you'd like the night before ({night_before}) too, you can ask for it when you choose; we'll know by {night_before_answer}, as it depends on that night not being booked for another wedding.\n\nIf your plans have changed, just let us know.\n\nWith love,\nVanessa & Hope",
   },
   {
     key: "booked_thanks",
     label: "Room confirmed",
     body:
-      "Dear {first_name},\n\nThank you for choosing your room at Mulberry House for {date}. We're so glad you'll be staying with us.\n\nPlease arrive by *12.30PM* for the ceremony. Check-in is from 2.00PM, and breakfast is 8.30 to 10.00AM. If anything changes, let us know.\n\nWith love,\nVanessa & Hope",
+      "Dear {first_name},\n\nThank you for choosing your room at Mulberry House for {date}. We're so glad you'll be staying with us.\n\nPlease arrive by *12.30PM* for the ceremony. Check-in is from 2.00PM, and breakfast is 8.30 to 10.00AM. If you asked for the night before, we'll confirm by {night_before_answer} whether it's possible (it depends on that night not being booked for another wedding). If anything changes, let us know.\n\nWith love,\nVanessa & Hope",
   },
   { key: "custom", label: "Write my own", body: "Dear {first_name},\n\n" },
 ] as const;
@@ -112,6 +113,8 @@ export function renderStayMessage(body: string, h: Pick<StayHousehold, "members"
   const date = formatOrdinalDate(new Date(`${WEDDING.date}T00:00:00Z`), { weekday: "long", month: "long", year: "numeric", timeZone: "UTC" });
   return body
     .replaceAll("{first_name}", partyFirstNames(h.members))
+    .replaceAll("{night_before_answer}", NIGHT_BEFORE_ANSWER)
+    .replaceAll("{night_before}", NIGHT_BEFORE)
     .replaceAll("{date}", date)
     .replaceAll("{stay_link}", `${WEDDING_SITE_URL}/places-to-stay?g=${h.host.rsvp_token}`)
     .replaceAll("{rooms_link}", `${WEDDING_SITE_URL}/rooms/${h.host.rsvp_token}`)
