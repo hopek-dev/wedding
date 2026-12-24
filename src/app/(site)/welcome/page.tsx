@@ -1,7 +1,7 @@
 import { getSitePhotos } from "@/app/actions/photos";
 import { resolvePhoto } from "@/lib/site-photos";
 import Link from "next/link";
-import { MapPin } from "lucide-react";
+import { MapPin, Shirt } from "lucide-react";
 import { Countdown } from "@/components/site/countdown";
 import { HeroSlideshow, type Slide } from "@/components/site/hero-slideshow";
 import { OverlapCard } from "@/components/site/overlap-card";
@@ -41,6 +41,9 @@ export default async function WelcomePage() {
             </p>
             <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed font-light text-muted-foreground">
               <MapPin className="mr-1 mb-0.5 inline size-4" /> {VENUE.name}, {VENUE.address.slice(1, -1).join(", ")}, <span className="whitespace-nowrap">{VENUE.address[VENUE.address.length - 1]}</span>
+            </p>
+            <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed font-light text-muted-foreground">
+              <Shirt className="mr-1 mb-0.5 inline size-4" /> Dress code: wear any colour you like except white, beige, ivory or cream.
             </p>
             <div className="mx-auto mt-10 max-w-md border-t pt-9">
               <Countdown target={`${WEDDING.date}T00:00:00Z`} />
