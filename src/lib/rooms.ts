@@ -119,14 +119,10 @@ export function checkChoice(room: Room, c: RoomChoice): string | null {
 
 export const emptyChoice = (): RoomChoice => ({ guest_names: "", phone: "", email: "", adults: 2, children: 0, cots: 0, dogs: 0, ramp: false, early_checkin: false, night_before: false, notes: "" });
 
-// A photo for each kind of room (the venue's photos are per room type). Briar, with its two double beds, has its own.
-const PHOTO_BY_TYPE: Record<string, string> = {
-  "Classic House Double": "/rooms/classic-house-double.png",
-  "Deluxe House Double": "/rooms/deluxe-house-double.png",
-  "Superior Double Room": "/rooms/superior-double.png",
-  "Small Double Room": "/rooms/small-double.png",
+// Photos for specific rooms, by room id. A room without an entry shows no photo.
+const PHOTO_BY_ROOM: Record<string, string> = {
+  briar: "/rooms/family-two-beds.png",
 };
-export function roomPhoto(room: Pick<Room, "id" | "type">): string | null {
-  if (room.id === "briar") return "/rooms/family-two-beds.png";
-  return PHOTO_BY_TYPE[room.type] ?? null;
+export function roomPhoto(room: Pick<Room, "id">): string | null {
+  return PHOTO_BY_ROOM[room.id] ?? null;
 }
