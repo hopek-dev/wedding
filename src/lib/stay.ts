@@ -84,7 +84,7 @@ export const TEMPLATES = [
     key: "room_selection",
     label: "Choose your room",
     body:
-      "Dear {first_name},\n\nYou told us you'd like to stay at Mulberry House on the night of {date}. You can now choose your room here:\n{rooms_link}\n\nIt only takes a couple of minutes: pick a room, add who is staying and any extras. Rooms are first come, first served, so please choose soon.\n\n*The night of the wedding* ({date}) is available to book now.\n*The night before* ({night_before}) depends on that night not being booked for another wedding, so we won't know until *{night_before_answer}*. You can ask for it when you choose your room, and we'll tell you as soon as we know. Your room is held for the wedding night either way.\n\nOnce we've sent the list to Mulberry House, they will email you a payment link.\n\nWith love,\nVanessa & Hope",
+      "Dear {first_name},\n\nYou told us you'd like to stay at Mulberry House on the night of {date}. You can now choose your room here:\n{rooms_link}\n\nIt only takes a couple of minutes: pick a room, add who is staying and any extras. Rooms are first come, first served, so please choose soon.\n\nCheck-in is from 2.00PM and check-out is by 10.00AM. As the ceremony comes before check-in, please keep your luggage in your car if you're driving, or the venue will keep it in a safe place for you to collect later.\n\n*The night of the wedding* ({date}) is available to book now.\n*The night before* ({night_before}) depends on that night not being booked for another wedding, so we won't know until *{night_before_answer}*. You can ask for it when you choose your room, and we'll tell you as soon as we know. Your room is held for the wedding night either way.\n\nOnce we've sent the list to Mulberry House, they will email you a payment link.\n\nWith love,\nVanessa & Hope",
   },
   {
     key: "check_in",
@@ -102,7 +102,7 @@ export const TEMPLATES = [
     key: "booked_thanks",
     label: "Room confirmed",
     body:
-      "Dear {first_name},\n\nThank you for choosing your room at Mulberry House for {date}. We're so glad you'll be staying with us.\n\nPlease arrive by *12.30PM* for the ceremony. Check-in is from 2.00PM, and breakfast is 8.30 to 10.00AM. If you asked for the night before, we'll confirm by {night_before_answer} whether it's possible (it depends on that night not being booked for another wedding). If anything changes, let us know.\n\nWith love,\nVanessa & Hope",
+      "Dear {first_name},\n\nThank you for choosing your room at Mulberry House for {date}. We're so glad you'll be staying with us.\n\nPlease arrive by *12.30PM* for the ceremony. Check-in is from 2.00PM and check-out is by 10.00AM, with breakfast from 8.30 to 10.00AM. If you're driving, you can keep your luggage in your car; otherwise the venue will keep it in a safe place and you can collect it later. If you asked for the night before, we'll confirm by {night_before_answer} whether it's possible (it depends on that night not being booked for another wedding). If anything changes, let us know.\n\nWith love,\nVanessa & Hope",
   },
   { key: "custom", label: "Write my own", body: "Dear {first_name},\n\n" },
 ] as const;

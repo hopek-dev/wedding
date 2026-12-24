@@ -126,7 +126,14 @@ const PHOTO_BY_ROOM: Record<string, string> = {
   coriander: "/rooms/small-double.png",
   geranium: "/rooms/superior-double.png",
   pear: "/rooms/classic-house-double.png",
+  willow: "/rooms/willow.png",
 };
 export function roomPhoto(room: Pick<Room, "id">): string | null {
   return PHOTO_BY_ROOM[room.id] ?? null;
+}
+
+// For a room with no photo yet: the room of the same type that does have one, to point guests at ("similar to ...").
+export function similarRoomWithPhoto(room: Pick<Room, "id" | "type">): Room | null {
+  const withPhoto = ROOMS.filter((r) => r.id !== room.id && r.type === room.type && roomPhoto(r));
+  return withPhoto.find((r) => r.id !== "briar") ?? withPhoto[0] ?? null;
 }

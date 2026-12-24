@@ -4,10 +4,10 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Accessibility, ArrowRight, Baby, BedDouble, CalendarCheck, CalendarClock, Check, Clock, Coffee, Dog, Footprints, Loader2, PoundSterling, Users } from "lucide-react";
+import { Accessibility, ArrowRight, Baby, BedDouble, CalendarCheck, CalendarClock, Check, Clock, Coffee, Dog, Footprints, Loader2, PoundSterling, Users, Camera, Luggage } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { chooseRoom, releaseRoom, setStayPlan, type RoomPickerData } from "@/app/actions/rooms";
-import { AREAS, DOG_PRICE, NIGHT_BEFORE, NIGHT_BEFORE_ANSWER, ROOMS, WEDDING_NIGHT, roomPhoto, Z_BED_PRICE, checkChoice, emptyChoice, estimateTotal, type Room, type RoomChoice, type RoomSelection } from "@/lib/rooms";
+import { AREAS, DOG_PRICE, NIGHT_BEFORE, NIGHT_BEFORE_ANSWER, ROOMS, WEDDING_NIGHT, roomPhoto, similarRoomWithPhoto, Z_BED_PRICE, checkChoice, emptyChoice, estimateTotal, type Room, type RoomChoice, type RoomSelection } from "@/lib/rooms";
 
 const pillBtn =
   "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-8 text-sm font-medium tracking-wide text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:opacity-90 disabled:pointer-events-none disabled:opacity-50";
@@ -218,6 +218,7 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
           {[
             [PoundSterling, "Per night, with breakfast, for 2 people"],
             [Clock, "Check-in 2.00PM, check-out 10.00AM"],
+            [Luggage, "Arriving before check-in? Keep your bags in the car if you're driving, or the venue will look after them safely and you can collect them later"],
             [Coffee, "Breakfast 8.30 to 10.00AM"],
             [Baby, `Z-beds and sofa beds ${gbp(Z_BED_PRICE)} each, children only`],
             [BedDouble, "Travel cots free, but limited"],
@@ -307,6 +308,13 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
                         {roomPhoto(room) && (
                           <div className="relative aspect-[3/2] w-full bg-secondary">
                             <Image src={roomPhoto(room)!} alt={`${room.name}, ${room.type}`} fill sizes="(min-width: 640px) 420px, 92vw" className="object-cover" />
+                          </div>
+                        )}
+                        {!roomPhoto(room) && (
+                          <div className="flex aspect-[3/2] w-full flex-col items-center justify-center gap-1 bg-secondary px-6 text-center text-muted-foreground">
+                            <Camera className="size-7" strokeWidth={1.3} />
+                            <p className="text-sm font-medium">Photo coming soon</p>
+                            {similarRoomWithPhoto(room) && <p className="text-xs">Similar to {similarRoomWithPhoto(room)!.name}</p>}
                           </div>
                         )}
                         <div className="flex flex-1 flex-col p-6 sm:p-7">
