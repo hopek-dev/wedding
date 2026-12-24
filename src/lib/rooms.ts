@@ -122,6 +122,10 @@ export const emptyChoice = (): RoomChoice => ({ guest_names: "", phone: "", emai
 // Photos for specific rooms, by room id. A room without an entry shows no photo.
 const PHOTO_BY_ROOM: Record<string, string> = {
   briar: "/rooms/family-two-beds.png",
+  cornflower: "/rooms/deluxe-house-double.png",
+  coriander: "/rooms/small-double.png",
+  geranium: "/rooms/superior-double.png",
+  pear: "/rooms/classic-house-double.png",
 };
 export function roomPhoto(room: Pick<Room, "id">): string | null {
   return PHOTO_BY_ROOM[room.id] ?? null;
