@@ -181,44 +181,45 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
           {names ? `Hello ${names}` : "Hello"}
         </p>
 
-        {/* the one date question, up top */}
-        <div className="grid gap-5 rounded-md border border-[#9a7b2f]/40 bg-[#9a7b2f]/8 p-6 sm:grid-cols-2 sm:gap-8 sm:p-8">
-          <div className="flex items-start gap-3">
-            <CalendarCheck className="mt-0.5 size-5 shrink-0 text-[#9a7b2f]" strokeWidth={1.5} />
-            <div>
-              <div className="text-xs tracking-wide text-muted-foreground uppercase">Confirmed</div>
-              <div className="font-medium">{WEDDING_NIGHT}</div>
-            </div>
+        {/* the two nights, up top */}
+        <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">
+          <div className="rounded-lg bg-card p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_34px_-22px_rgba(70,62,30,0.4)] ring-1 ring-green-600/30 sm:p-7">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-1 text-xs font-medium tracking-wide text-green-800 uppercase">
+              <CalendarCheck className="size-3.5" strokeWidth={2} /> Book now
+            </span>
+            <p className="mt-4 text-3xl leading-tight font-medium" style={serif}>{WEDDING_NIGHT}</p>
+            <p className="mt-1.5 text-sm text-muted-foreground">The night of the wedding</p>
           </div>
-          <div className="flex items-start gap-3">
-            <CalendarClock className="mt-0.5 size-5 shrink-0 text-[#9a7b2f]" strokeWidth={1.5} />
-            <div>
-              <div className="text-xs tracking-wide text-muted-foreground uppercase">Night before: we&apos;ll know on {NIGHT_BEFORE_ANSWER}</div>
-              <div className="font-medium">{NIGHT_BEFORE}</div>
-              <div className="text-sm text-muted-foreground">Tick the box when you pick a room.</div>
-            </div>
+          <div className="rounded-lg bg-card p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_16px_34px_-22px_rgba(70,62,30,0.4)] ring-1 ring-[#9a7b2f]/40 sm:p-7">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#9a7b2f]/15 px-3 py-1 text-xs font-medium tracking-wide text-[#7a6122] uppercase">
+              <CalendarClock className="size-3.5" strokeWidth={2} /> We&apos;ll know on {NIGHT_BEFORE_ANSWER}
+            </span>
+            <p className="mt-4 text-3xl leading-tight font-medium" style={serif}>{NIGHT_BEFORE}</p>
+            <p className="mt-1.5 text-sm text-muted-foreground">The night before. Tick the box when you pick a room.</p>
           </div>
         </div>
 
-        <ol className="grid gap-4 text-center sm:grid-cols-3">
+        <ol className="grid gap-4 sm:grid-cols-3">
           {[
             ["1", "Pick a room", "First come, first served"],
             ["2", "Tell us who is staying", "And any extras"],
             ["3", "Pay the venue", "They email you a payment link"],
           ].map(([n, title, sub]) => (
-            <li key={n} className="rounded-md border bg-card/60 px-4 py-6">
-              <div className="mx-auto mb-2 grid size-8 place-items-center rounded-full bg-[#9a7b2f] text-sm text-white">{n}</div>
-              <div className="font-medium">{title}</div>
-              <div className="text-sm text-muted-foreground">{sub}</div>
+            <li key={n} className="relative flex items-center gap-4 rounded-lg bg-card p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_14px_30px_-22px_rgba(70,62,30,0.4)] ring-1 ring-foreground/10">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#9a7b2f] text-lg text-white" style={serif}>{n}</span>
+              <div>
+                <div className="leading-tight font-medium">{title}</div>
+                <div className="mt-0.5 text-sm text-muted-foreground">{sub}</div>
+              </div>
+              {n !== "3" && <ArrowRight className="absolute top-1/2 -right-[0.85rem] z-10 hidden size-5 -translate-y-1/2 rounded-full bg-background text-[#9a7b2f] sm:block" strokeWidth={2} />}
             </li>
           ))}
         </ol>
 
-        <ul className="grid gap-x-10 gap-y-4 text-[15px] sm:grid-cols-2">
+        <ul className="grid gap-3 text-[15px] sm:grid-cols-2 lg:grid-cols-3">
           {[
             [PoundSterling, "Per night, with breakfast, for 2 people"],
             [Clock, "Check-in 2.00PM, check-out 10.00AM"],
-            [Luggage, "Arriving before check-in? Keep your bags in the car if you're driving, or the venue will look after them safely and you can collect them later"],
             [Coffee, "Breakfast 8.30 to 10.00AM"],
             [Baby, `Z-beds and sofa beds ${gbp(Z_BED_PRICE)} each, children only`],
             [BedDouble, "Travel cots free, but limited"],
@@ -226,13 +227,23 @@ export function RoomPicker({ token, data }: { token: string; data: RoomPickerDat
           ].map(([Icon, text]) => {
             const I = Icon as typeof Clock;
             return (
-              <li key={text as string} className="flex items-center gap-2.5">
-                <I className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
-                {text as string}
+              <li key={text as string} className="flex items-center gap-3 rounded-lg bg-card px-4 py-3.5 ring-1 ring-foreground/10">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#9a7b2f]/12 text-[#7a6122]">
+                  <I className="size-4" strokeWidth={1.6} />
+                </span>
+                <span className="leading-snug">{text as string}</span>
               </li>
             );
           })}
         </ul>
+        <div className="flex items-start gap-4 rounded-lg bg-[#9a7b2f]/10 p-5 ring-1 ring-[#9a7b2f]/30">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#9a7b2f]/20 text-[#7a6122]">
+            <Luggage className="size-5" strokeWidth={1.6} />
+          </span>
+          <p className="text-[15px] leading-relaxed">
+            <span className="font-medium">Arriving before check-in?</span> Keep your bags in the car if you&apos;re driving, or the venue will look after them safely and you can collect them later.
+          </p>
+        </div>
         <p className="text-center text-xs text-muted-foreground">Nothing is paid on this page. Please pay at least two weeks before the wedding. Changes go through us.</p>
       </div>
 
