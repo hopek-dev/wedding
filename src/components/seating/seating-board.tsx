@@ -25,6 +25,7 @@ import {
   type PlanGuest,
   type PlanTable,
 } from "@/lib/seating-plan";
+import { FloorPlan, defaultSpot, isUnplaced, type Pos } from "./floor-plan";
 import { fraunces, instrumentSans } from "./fonts";
 import "./seating.css";
 
@@ -342,11 +343,27 @@ export function SeatingBoard({
   const [trayOpen, setTrayOpen] = useState(true);
   const [showAll, setShowAll] = useState<boolean | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [view, setView] = useState<"seats" | "room">("seats");
+  // Where each table sits on the room layout (percent of the room). Tables never moved get the venue's spots.
+  const [pos, setPos] = useState<Record<string, Pos>>(() => {
+    const out: Record<string, Pos> = {};
+    const seen: Record<string, number> = {};
+    for (const t of initialTables) {
+      const i = (seen[t.event_id] = (seen[t.event_id] ?? -1) + 1);
+      const p = { x: Number(t.x), y: Number(t.y) };
+      out[t.id] = isUnplaced(p) ? defaultSpot(i) : p;
+    }
+    return out;
+  });
 
   const mainRef = useRef<HTMLDivElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const saveChain = useRef<Promise<unknown>>(Promise.resolve());
 
+  const posRef = useRef(pos);
+  useEffect(() => {
+    posRef.current = pos;
+  });
   const plan = useMemo(() => plans[eventId] ?? [], [plans, eventId]);
   const live = useRef({ plan, selected, eventId });
   useEffect(() => {
@@ -398,6 +415,17 @@ export function SeatingBoard({
     const ro = new ResizeObserver(set);
     ro.observe(el);
     return () => ro.disconnect();
+  }, []);
+
+  // Save the venue's default spots for tables that were never placed, once.
+  useEffect(() => {
+    for (const t of initialTables) {
+      if (isUnplaced({ x: Number(t.x), y: Number(t.y) }) && posRef.current[t.id]) {
+        const p = posRef.current[t.id];
+        enqueue(() => updateTable(t.id, p));
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ----- guests for the current event -----
@@ -466,6 +494,9 @@ export function SeatingBoard({
     try {
       const created = await createTable({ event_id: eventId, name, shape: "round", capacity: defSeats, x: 50, y: 50 });
       const base = live.current.plan;
+      const spot = defaultSpot(base.length);
+      setPos((p) => ({ ...p, [created.id]: spot }));
+      enqueue(() => updateTable(created.id, spot));
       commit([...base, { id: created.id, name, seats: emptySeats(defSeats) }], { saveSeats: false });
       toast("Table added at the end.");
     } catch {
@@ -786,6 +817,14 @@ export function SeatingBoard({
                 toast("All tables and seating cleared for this event.");
               }}
             />
+            <div className="view-toggle" role="tablist" aria-label="Seating view">
+              <button type="button" role="tab" aria-selected={view === "seats"} className={view === "seats" ? "on" : ""} onClick={() => setView("seats")}>
+                Seat guests
+              </button>
+              <button type="button" role="tab" aria-selected={view === "room"} className={view === "room" ? "on" : ""} onClick={() => setView("room")}>
+                Room layout
+              </button>
+            </div>
             <button className="btn" type="button" onClick={copy}>
               Copy seating list
             </button>
@@ -859,6 +898,18 @@ export function SeatingBoard({
           )}
         </div>
 
+        {view === "room" ? (
+          <FloorPlan
+            plan={plan}
+            pos={pos}
+            guests={planGuests}
+            onMove={(id, p) => setPos((cur) => ({ ...cur, [id]: p }))}
+            onDrop={(id, p) => {
+              setPos((cur) => ({ ...cur, [id]: p }));
+              enqueue(() => updateTable(id, p));
+            }}
+          />
+        ) : (
         <div className="layout">
           <aside className={`side${trayOpen ? "" : " tray-closed"}`}>
             <div className="side-head">
@@ -941,6 +992,7 @@ export function SeatingBoard({
               ))}
           </main>
         </div>
+        )}
       </div>
 
       <div className={`toast${toastMsg ? " show" : ""}`} role="status">

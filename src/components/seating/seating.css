@@ -214,3 +214,20 @@ body.sp-dragging, body.sp-dragging * { cursor: grabbing !important; user-select:
 .sp .declined-list h3 span { color: var(--ink-soft); font-weight: 500; }
 .sp .declined-list .dec { display: flex; align-items: center; gap: 8px; padding: 4px 8px; color: var(--ink-soft); }
 .sp .declined-list .dec .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--st-no) 60%, transparent); }
+
+/* Room layout: the venue floor plan with draggable tables. Sizes use cqw so everything scales with the room. */
+.sp .view-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
+.sp .view-toggle button { padding: 7px 14px; font-size: 13px; font-weight: 600; color: var(--ink-soft); cursor: pointer; background: transparent; border: 0; }
+.sp .view-toggle button.on { background: var(--accent); color: var(--accent-ink); }
+.sp .room-wrap { display: flex; flex-direction: column; gap: 8px; }
+.sp .room-help { margin: 0; font-size: 13px; color: var(--ink-soft); }
+.sp .room { position: relative; width: 100%; aspect-ratio: 4 / 3; container-type: inline-size; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; touch-action: pan-y; }
+.sp .room-block { position: absolute; background: #6e714a; color: #fff; display: grid; place-items: center; text-align: center; font-size: 1.15cqw; letter-spacing: 0.02em; text-transform: uppercase; padding: 0.3cqw; line-height: 1.2; }
+.sp .room-block.dark { background: #111; }
+.sp .room-table { position: absolute; transform: translate(-50%, -50%); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.sp .room-table.drag { cursor: grabbing; z-index: 5; filter: drop-shadow(0 0.8cqw 1.2cqw rgba(0, 0, 0, 0.28)); }
+.sp .room-cloth { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: #6e714a; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; box-shadow: 0 0 0 0.25cqw #c9c9c0; }
+.sp .room-cloth b { font-size: 1.25cqw; font-weight: 500; line-height: 1.1; }
+.sp .room-cloth small { font-size: 1.1cqw; opacity: 0.9; }
+.sp .room-chair { position: absolute; width: 2.1cqw; height: 2.1cqw; border-radius: 0.5cqw; background: #e6e6e6; border: 0.15cqw solid #bbb; pointer-events: none; }
+.sp .room-chair.taken { background: #b9bb8e; border-color: #8a8c5f; }
