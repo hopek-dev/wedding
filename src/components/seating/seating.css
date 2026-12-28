@@ -248,6 +248,11 @@ body.sp-dragging, body.sp-dragging * { cursor: grabbing !important; user-select:
 @media (min-width: 960px) {
   .sp .layout.full .side { position: absolute; left: 22px; top: 62px; width: 270px; z-index: 6; max-height: calc(100% - 130px); overflow-y: auto; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); }
   .sp .layout.full .side.tray-closed .declined-list { display: none; }
+  /* Hidden: shrinks to a small "Unseated N  Show" chip so the plan is unobstructed. */
+  .sp .layout.full .side.tray-closed { width: auto; max-height: none; overflow: visible; }
+  .sp .layout.full .side.tray-closed .side-head { flex-direction: row; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 0; }
+  .sp .layout.full .side.tray-closed .side-head .search, .sp .layout.full .side.tray-closed .side-head .field { display: none; }
+  .sp .layout.full .side.tray-closed .side-head h2 { gap: 8px; }
   .sp .layout.full #sp-pool { max-height: 40svh; }
 }
 @media (max-width: 959px) {
