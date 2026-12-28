@@ -8,14 +8,11 @@ import { SEATING_SETUP_SQL } from "@/lib/seating-setup-sql";
 import type { Guest, GuestRsvp, SeatAssignment, SeatingTable, WeddingEvent } from "@/lib/supabase/types";
 import {
   DEFAULT_SEATS,
-  PILL_H,
-  PILL_W,
   SEAT_OPTIONS,
   autoSeat,
   buildPlanGuests,
   buildPlans,
   emptySeats,
-  geom,
   locate,
   place,
   resizeTable,
@@ -25,7 +22,7 @@ import {
   type PlanGuest,
   type PlanTable,
 } from "@/lib/seating-plan";
-import { FloorPlan, defaultSpot, isUnplaced, type Pos } from "./floor-plan";
+import { FloorPlan, defaultSpot, hasVenuePlan, isUnplaced, type Pos } from "./floor-plan";
 import { fraunces, instrumentSans } from "./fonts";
 import "./seating.css";
 
@@ -140,146 +137,6 @@ function NameEditor({
   );
 }
 
-function Table({
-  table,
-  guests,
-  selected,
-  query,
-  api,
-  avail,
-  onlyOne,
-  statusOf,
-}: {
-  table: PlanTable;
-  guests: Map<string, PlanGuest>;
-  selected: string | null;
-  query: string;
-  api: TableApi;
-  avail: number;
-  onlyOne: boolean;
-  statusOf: (guestId: string) => string;
-}) {
-  const n = table.seats.length;
-  const G = geom(n);
-  const filled = table.seats.filter((x) => x !== null).length;
-  const full = filled === n;
-  const scale = Math.max(0.72, Math.min(1, avail / G.size));
-  // Longer names get a smaller size and may wrap onto two lines instead of being cut off.
-  const nameSize = table.name.length > 16 ? 16 : table.name.length > 9 ? 19 : 24;
-  const [armed, setArmed] = useState(false);
-  const [editing, setEditing] = useState(false);
-
-  useEffect(() => {
-    if (!armed) return;
-    const k = setTimeout(() => setArmed(false), 3000);
-    return () => clearTimeout(k);
-  }, [armed]);
-
-  return (
-    <div className="tbl">
-      <div className="scroller">
-        <div className="scaler" style={{ width: G.size * scale, height: G.size * scale }}>
-          <div className="floor" style={{ width: G.size, height: G.size, transform: `scale(${scale})` }}>
-            <div
-              className={`linen${full ? " full" : ""}`}
-              data-table={table.id}
-              style={{ left: G.c - G.linen / 2, top: G.c - G.linen / 2, width: G.linen, height: G.linen }}
-            >
-              {editing ? (
-                <NameEditor
-                  className="name-input"
-                  fontSize={nameSize}
-                  label="Table name"
-                  value={table.name}
-                  autoFocus
-                  onCommit={(name) => api.rename(table.id, name)}
-                  onDone={() => setEditing(false)}
-                />
-              ) : (
-                <h3
-                  className="name-btn"
-                  style={{ fontSize: nameSize }}
-                  title="Click to rename"
-                  onClick={() => {
-                    // With a guest picked, a tap on the table seats them instead.
-                    if (selected === null) setEditing(true);
-                  }}
-                >
-                  {table.name}
-                </h3>
-              )}
-              <div className="count">
-                {filled} / {n}
-                {full ? " full" : ""}
-              </div>
-            </div>
-            {table.seats.map((id, s) => {
-              const a = ((s + 0.5) * 2 * Math.PI) / n;
-              const x = G.c + G.r * Math.sin(a) - PILL_W / 2;
-              const y = G.c - G.r * Math.cos(a) - PILL_H / 2;
-              const g = id !== null ? guests.get(id) : undefined;
-              return (
-                <div
-                  key={s}
-                  className={`seat${g ? " taken" : ""}`}
-                  data-seat=""
-                  data-t={table.id}
-                  data-s={s}
-                  style={{ left: x, top: y }}
-                >
-                  {g ? (
-                    <Pill g={g} selected={selected === g.id} query={query} where={`${table.name}, seat ${s + 1}`} status={statusOf(g.id)} />
-                  ) : (
-                    s + 1
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-      <div className="tbar">
-        <label className="name-field">
-          <Pencil size={13} aria-hidden />
-          <NameEditor
-            key={`${table.id}:${table.name}`}
-            label="Table name"
-            value={table.name}
-            onCommit={(name) => api.rename(table.id, name)}
-          />
-        </label>
-        <select value={n} aria-label={`Seats at ${table.name}`} onChange={(e) => api.resize(table.id, +e.target.value)}>
-          {SEAT_OPTIONS.map((o) => (
-            <option key={o} value={o}>
-              {o} seats
-            </option>
-          ))}
-        </select>
-        <span className="sep" />
-        <button className="btn sm" type="button" title="Rotate guests counter-clockwise" aria-label="Rotate counter-clockwise" onClick={() => api.rotate(table.id, -1)}>
-          ↺
-        </button>
-        <button className="btn sm" type="button" title="Rotate guests clockwise" aria-label="Rotate clockwise" onClick={() => api.rotate(table.id, 1)}>
-          ↻
-        </button>
-        <button
-          className={`btn sm${armed ? " armed" : ""}`}
-          type="button"
-          disabled={onlyOne}
-          onClick={() => {
-            if (armed) {
-              setArmed(false);
-              api.remove(table.id);
-            } else setArmed(true);
-          }}
-        >
-          {armed ? "Remove?" : "Remove"}
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function ConfirmButton({
   label,
   armedLabel,
@@ -338,12 +195,12 @@ export function SeatingBoard({
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [toastMsg, setToastMsg] = useState("");
-  const [mainW, setMainW] = useState(0);
   const [copyText, setCopyText] = useState<string | null>(null);
   const [trayOpen, setTrayOpen] = useState(true);
   const [showAll, setShowAll] = useState<boolean | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [view, setView] = useState<"seats" | "room">("seats");
+  const [zoom, setZoom] = useState(2);
+  const [editId, setEditId] = useState<string | null>(null);
   // Where each table sits on the room layout (percent of the room). Tables never moved get the venue's spots.
   const [pos, setPos] = useState<Record<string, Pos>>(() => {
     const out: Record<string, Pos> = {};
@@ -351,12 +208,12 @@ export function SeatingBoard({
     for (const t of initialTables) {
       const i = (seen[t.event_id] = (seen[t.event_id] ?? -1) + 1);
       const p = { x: Number(t.x), y: Number(t.y) };
-      out[t.id] = isUnplaced(p) ? defaultSpot(i) : p;
+      const venue = hasVenuePlan(events.find((e) => e.id === t.event_id)?.name ?? "");
+      out[t.id] = isUnplaced(p) ? defaultSpot(i, venue) : p;
     }
     return out;
   });
 
-  const mainRef = useRef<HTMLDivElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const saveChain = useRef<Promise<unknown>>(Promise.resolve());
 
@@ -407,16 +264,6 @@ export function SeatingBoard({
     [commit, nameOf, toast]
   );
 
-  useEffect(() => {
-    const el = mainRef.current;
-    if (!el) return;
-    const set = () => setMainW(el.clientWidth);
-    set();
-    const ro = new ResizeObserver(set);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
   // Save the venue's default spots for tables that were never placed, once.
   useEffect(() => {
     for (const t of initialTables) {
@@ -454,6 +301,7 @@ export function SeatingBoard({
   const shown = q ? unseated.filter((g) => g.name.toLowerCase().includes(q)) : unseated;
   const capTotal = plan.reduce((a, t) => a + t.seats.length, 0);
   const uniform = plan.length > 0 && plan.every((t) => t.seats.length === plan[0].seats.length) ? plan[0].seats.length : null;
+  const editTable = plan.find((t) => t.id === editId) ?? null;
   const selLoc = selected !== null ? locate(plan, selected) : null;
 
   // ----- table actions -----
@@ -494,7 +342,7 @@ export function SeatingBoard({
     try {
       const created = await createTable({ event_id: eventId, name, shape: "round", capacity: defSeats, x: 50, y: 50 });
       const base = live.current.plan;
-      const spot = defaultSpot(base.length);
+      const spot = defaultSpot(base.length, hasVenuePlan(events.find((e) => e.id === eventId)?.name ?? ""));
       setPos((p) => ({ ...p, [created.id]: spot }));
       enqueue(() => updateTable(created.id, spot));
       commit([...base, { id: created.id, name, seats: emptySeats(defSeats) }], { saveSeats: false });
@@ -572,7 +420,7 @@ export function SeatingBoard({
       if (!el) return null;
       const seat = el.closest<HTMLElement>("[data-seat]");
       if (seat) return seatTarget(seat);
-      const fl = el.closest(".sp .floor");
+      const fl = el.closest(".sp .room-table");
       if (fl) {
         const lin = fl.querySelector<HTMLElement>("[data-table]")!;
         const tid = lin.dataset.table!;
@@ -619,6 +467,16 @@ export function SeatingBoard({
       if (tray && getComputedStyle(tray).position === "fixed") floorBottom = tray.getBoundingClientRect().top;
       if (e.clientY < 70) window.scrollBy(0, -14);
       else if (e.clientY > floorBottom - 70 && e.clientY < floorBottom) window.scrollBy(0, 14);
+      const vp = document.querySelector<HTMLElement>(".sp .room-view");
+      if (vp) {
+        const vr = vp.getBoundingClientRect();
+        if (e.clientY > vr.top && e.clientY < vr.bottom && e.clientX > vr.left && e.clientX < vr.right) {
+          if (e.clientX < vr.left + 40) vp.scrollLeft -= 14;
+          else if (e.clientX > vr.right - 40) vp.scrollLeft += 14;
+          if (e.clientY < vr.top + 40) vp.scrollTop -= 14;
+          else if (e.clientY > vr.bottom - 40) vp.scrollTop += 14;
+        }
+      }
       clearOver();
       drag.target = targetAt(e.clientX, e.clientY, drag.id);
       drag.target?.el.classList.add("over");
@@ -648,7 +506,8 @@ export function SeatingBoard({
       const tbs = live.current.plan;
       const chip = t.closest<HTMLElement>(".chip");
       const seat = t.closest<HTMLElement>("[data-seat]");
-      const tb = t.closest<HTMLElement>("[data-table]");
+      // A tablecloth tap is retargeted to its table while the pointer is captured for dragging.
+      const tb = t.closest<HTMLElement>("[data-table]") ?? t.closest(".room-table")?.querySelector<HTMLElement>("[data-table]") ?? null;
       if (chip) {
         const id = chip.dataset.g!;
         setSelected(sel === id ? null : id);
@@ -817,14 +676,6 @@ export function SeatingBoard({
                 toast("All tables and seating cleared for this event.");
               }}
             />
-            <div className="view-toggle" role="tablist" aria-label="Seating view">
-              <button type="button" role="tab" aria-selected={view === "seats"} className={view === "seats" ? "on" : ""} onClick={() => setView("seats")}>
-                Seat guests
-              </button>
-              <button type="button" role="tab" aria-selected={view === "room"} className={view === "room" ? "on" : ""} onClick={() => setView("room")}>
-                Room layout
-              </button>
-            </div>
             <button className="btn" type="button" onClick={copy}>
               Copy seating list
             </button>
@@ -898,18 +749,6 @@ export function SeatingBoard({
           )}
         </div>
 
-        {view === "room" ? (
-          <FloorPlan
-            plan={plan}
-            pos={pos}
-            guests={planGuests}
-            onMove={(id, p) => setPos((cur) => ({ ...cur, [id]: p }))}
-            onDrop={(id, p) => {
-              setPos((cur) => ({ ...cur, [id]: p }));
-              enqueue(() => updateTable(id, p));
-            }}
-          />
-        ) : (
         <div className="layout">
           <aside className={`side${trayOpen ? "" : " tray-closed"}`}>
             <div className="side-head">
@@ -972,27 +811,75 @@ export function SeatingBoard({
             )}
           </aside>
 
-          <main className="floor-wrap" ref={mainRef}>
-            {plan.length === 0 && (
-              <div className="no-tables">No tables for this event yet. Choose a size above and press &ldquo;+ Add table&rdquo;.</div>
-            )}
-            {mainW > 0 &&
-              plan.map((t) => (
-                <Table
-                  key={t.id}
-                  table={t}
-                  guests={planGuests}
-                  selected={selected}
-                  query={q}
-                  api={api}
-                  avail={mainW}
-                  onlyOne={false}
-                  statusOf={statusOf}
+          <main className="room-col">
+            <div className="room-bar">
+              <span className="grow">Drag a guest onto a seat. Drag a table&rsquo;s cloth to move it; tap it to rename or resize.</span>
+              <span>Zoom</span>
+              <button className="btn sm" type="button" disabled={zoom <= 1} onClick={() => setZoom(Math.max(1, +(zoom - 0.5).toFixed(1)))} aria-label="Zoom out">
+                &minus;
+              </button>
+              <button className="btn sm" type="button" onClick={() => setZoom(1)}>
+                Fit
+              </button>
+              <button className="btn sm" type="button" disabled={zoom >= 3.5} onClick={() => setZoom(Math.min(3.5, +(zoom + 0.5).toFixed(1)))} aria-label="Zoom in">
+                +
+              </button>
+            </div>
+            <FloorPlan
+              plan={plan}
+              pos={pos}
+              zoom={zoom}
+              venue={hasVenuePlan(events.find((e) => e.id === eventId)?.name ?? "")}
+              editId={editId}
+              seatContent={(t, s) => {
+                const id = t.seats[s];
+                const g = id !== null ? planGuests.get(id) : undefined;
+                return g ? <Pill g={g} selected={selected === g.id} query={q} where={`${t.name}, seat ${s + 1}`} status={statusOf(g.id)} /> : null;
+              }}
+              onMove={(id, p) => setPos((cur) => ({ ...cur, [id]: p }))}
+              onDrop={(id, p) => {
+                setPos((cur) => ({ ...cur, [id]: p }));
+                enqueue(() => updateTable(id, p));
+              }}
+              onTap={(id) => {
+                if (live.current.selected === null) setEditId((cur) => (cur === id ? null : id));
+              }}
+            />
+            {editTable && (
+              <div className="tbar room-edit">
+                <label className="name-field">
+                  <Pencil size={13} aria-hidden />
+                  <NameEditor key={`${editTable.id}:${editTable.name}`} label="Table name" value={editTable.name} onCommit={(name) => api.rename(editTable.id, name)} />
+                </label>
+                <select value={editTable.seats.length} aria-label={`Seats at ${editTable.name}`} onChange={(e) => api.resize(editTable.id, +e.target.value)}>
+                  {SEAT_OPTIONS.map((o) => (
+                    <option key={o} value={o}>
+                      {o} seats
+                    </option>
+                  ))}
+                </select>
+                <span className="sep" />
+                <button className="btn sm" type="button" title="Rotate guests counter-clockwise" aria-label="Rotate counter-clockwise" onClick={() => api.rotate(editTable.id, -1)}>
+                  ↺
+                </button>
+                <button className="btn sm" type="button" title="Rotate guests clockwise" aria-label="Rotate clockwise" onClick={() => api.rotate(editTable.id, 1)}>
+                  ↻
+                </button>
+                <ConfirmButton
+                  label="Remove"
+                  armedLabel="Remove?"
+                  onConfirm={() => {
+                    api.remove(editTable.id);
+                    setEditId(null);
+                  }}
                 />
-              ))}
+                <button className="btn sm" type="button" onClick={() => setEditId(null)}>
+                  Done
+                </button>
+              </div>
+            )}
           </main>
         </div>
-        )}
       </div>
 
       <div className={`toast${toastMsg ? " show" : ""}`} role="status">

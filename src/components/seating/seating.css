@@ -215,19 +215,27 @@ body.sp-dragging, body.sp-dragging * { cursor: grabbing !important; user-select:
 .sp .declined-list .dec { display: flex; align-items: center; gap: 8px; padding: 4px 8px; color: var(--ink-soft); }
 .sp .declined-list .dec .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--st-no) 60%, transparent); }
 
-/* Room layout: the venue floor plan with draggable tables. Sizes use cqw so everything scales with the room. */
-.sp .view-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
-.sp .view-toggle button { padding: 7px 14px; font-size: 13px; font-weight: 600; color: var(--ink-soft); cursor: pointer; background: transparent; border: 0; }
-.sp .view-toggle button.on { background: var(--accent); color: var(--accent-ink); }
-.sp .room-wrap { display: flex; flex-direction: column; gap: 8px; }
-.sp .room-help { margin: 0; font-size: 13px; color: var(--ink-soft); }
-.sp .room { position: relative; width: 100%; aspect-ratio: 4 / 3; container-type: inline-size; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; touch-action: pan-y; }
-.sp .room-block { position: absolute; background: #6e714a; color: #fff; display: grid; place-items: center; text-align: center; font-size: 1.15cqw; letter-spacing: 0.02em; text-transform: uppercase; padding: 0.3cqw; line-height: 1.2; }
+/* Room layout: the venue floor plan is the seating plan. Sizes use cqw so everything scales with the room and zoom. */
+.sp .room-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sp .room-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink-soft); font-size: 13px; }
+.sp .room-bar .grow { flex: 1 1 200px; }
+.sp .room-view { overflow: auto; max-height: calc(100svh - 190px); min-height: 360px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; overscroll-behavior: contain; }
+.sp .room { position: relative; aspect-ratio: 4 / 3; container-type: inline-size; }
+.sp .room .no-tables { position: absolute; inset: 40% 0 auto 0; font-size: 1.6cqw; }
+.sp .room-block { position: absolute; background: #6e714a; color: #fff; display: grid; place-items: center; text-align: center; font-size: 0.85cqw; letter-spacing: 0.02em; text-transform: uppercase; padding: 0.3cqw; line-height: 1.2; }
 .sp .room-block.dark { background: #111; }
 .sp .room-table { position: absolute; transform: translate(-50%, -50%); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .sp .room-table.drag { cursor: grabbing; z-index: 5; filter: drop-shadow(0 0.8cqw 1.2cqw rgba(0, 0, 0, 0.28)); }
-.sp .room-cloth { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: #6e714a; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; box-shadow: 0 0 0 0.25cqw #c9c9c0; }
-.sp .room-cloth b { font-size: 1.25cqw; font-weight: 500; line-height: 1.1; }
-.sp .room-cloth small { font-size: 1.1cqw; opacity: 0.9; }
-.sp .room-chair { position: absolute; width: 2.1cqw; height: 2.1cqw; border-radius: 0.5cqw; background: #e6e6e6; border: 0.15cqw solid #bbb; pointer-events: none; }
-.sp .room-chair.taken { background: #b9bb8e; border-color: #8a8c5f; }
+.sp .room-table.editing .room-cloth { box-shadow: 0 0 0 0.3cqw var(--accent); }
+.sp .room-cloth { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: #6e714a; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-shadow: 0 0 0 0.2cqw #c9c9c0; transition: box-shadow 0.15s; }
+.sp .room-cloth b { font-size: 0.8cqw; font-weight: 500; line-height: 1.1; max-width: 85%; text-wrap: balance; }
+.sp .room-cloth small { font-size: 0.62cqw; opacity: 0.9; }
+.sp .room-cloth.full small { color: #cfe8d6; font-weight: 600; }
+.sp .room-cloth.over { box-shadow: 0 0 0 0.35cqw var(--accent), 0 0 0 0.7cqw color-mix(in srgb, var(--accent) 30%, transparent); }
+.sp .room-seat { width: 2.6cqw; height: 1.2cqw; transform: translate(-50%, -50%); border-width: 0.1cqw; border-radius: 0.5cqw; font-size: 0.6cqw; background: #f0f0ee; }
+.sp .room-seat.taken { background: transparent; }
+.sp .room-seat .pill { border-radius: 0.5cqw; border-width: 0.1cqw; padding: 0 0.25cqw; line-height: 1.1; }
+.sp .room-seat .pill b { font-size: 0.56cqw; }
+.sp .room-seat .pill i { font-size: 0.46cqw; min-height: 0.5cqw; }
+.sp .room-seat .pill .stb { top: -0.35cqw; right: -0.35cqw; width: 0.9cqw; height: 0.9cqw; font-size: 0.55cqw; box-shadow: 0 0 0 0.1cqw var(--panel); }
+.sp .room-edit { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
