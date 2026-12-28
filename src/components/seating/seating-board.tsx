@@ -200,6 +200,7 @@ export function SeatingBoard({
   const [showAll, setShowAll] = useState<boolean | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [zoom, setZoom] = useState(2);
+  const [full, setFull] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   // Where each table sits on the room layout (percent of the room). Tables never moved get the venue's spots.
   const [pos, setPos] = useState<Record<string, Pos>>(() => {
@@ -263,6 +264,19 @@ export function SeatingBoard({
     },
     [commit, nameOf, toast]
   );
+
+  // Full screen: Escape leaves it, and the page behind doesn't scroll.
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [full]);
 
   // Save the venue's default spots for tables that were never placed, once.
   useEffect(() => {
@@ -749,7 +763,7 @@ export function SeatingBoard({
           )}
         </div>
 
-        <div className="layout">
+        <div className={`layout${full ? " full" : ""}`}>
           <aside className={`side${trayOpen ? "" : " tray-closed"}`}>
             <div className="side-head">
               <h2>
@@ -814,6 +828,9 @@ export function SeatingBoard({
           <main className="room-col">
             <div className="room-bar">
               <span className="grow">Drag a guest onto a seat. Drag a table&rsquo;s cloth to move it; tap it to rename or resize.</span>
+              <button className="btn sm" type="button" onClick={() => setFull(!full)}>
+                {full ? "Exit full screen" : "Full screen"}
+              </button>
               <span>Zoom</span>
               <button className="btn sm" type="button" disabled={zoom <= 1} onClick={() => setZoom(Math.max(1, +(zoom - 0.5).toFixed(1)))} aria-label="Zoom out">
                 &minus;

@@ -239,3 +239,9 @@ body.sp-dragging, body.sp-dragging * { cursor: grabbing !important; user-select:
 .sp .room-seat .pill i { font-size: 0.46cqw; min-height: 0.5cqw; }
 .sp .room-seat .pill .stb { top: -0.35cqw; right: -0.35cqw; width: 0.9cqw; height: 0.9cqw; font-size: 0.55cqw; box-shadow: 0 0 0 0.1cqw var(--panel); }
 .sp .room-edit { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Full screen: the unseated list and the room fill the window. */
+.sp .layout.full { position: fixed; inset: 0; z-index: 45; background: var(--bg); padding: 12px; overflow: auto; --tab-offset: 0px; }
+.sp .layout.full .room-view { max-height: calc(100svh - 110px); }
+.sp .layout.full .side { max-height: calc(100svh - 24px); overflow-y: auto; }
+@media (max-width: 959px) { .sp .layout.full .side { max-height: var(--tray-h); } }
