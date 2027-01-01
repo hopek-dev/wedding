@@ -259,3 +259,8 @@ body.sp-dragging, body.sp-dragging * { cursor: grabbing !important; user-select:
   .sp .layout.full { padding-bottom: calc(var(--tray-h) + 10px); }
   .sp .layout.full .room-col { height: 100%; }
 }
+
+/* Ceremony rows: a label bar over a straight line of chairs. */
+.sp .room-rowlabel { left: 0; top: 0; transform: none; width: 100%; border-radius: 0.5cqw; flex-direction: row; gap: 0.5cqw; box-shadow: none; }
+.sp .room-rowlabel b { max-width: none; }
+.sp .room-block.note { background: transparent; color: #6e714a; text-transform: none; font-size: 1cqw; letter-spacing: 0; }

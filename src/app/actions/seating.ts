@@ -3,6 +3,7 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import type { SeatAssignment, SeatingTable } from "@/lib/supabase/types";
 import { requireAdmin } from "@/lib/require-admin";
+import { CEREMONY_ROWS, CEREMONY_ROW_SEATS, ceremonyRowSpot } from "@/lib/seating-layout";
 
 export async function listSeating() {
   await requireAdmin();
@@ -92,4 +93,26 @@ export async function checkSeatingSetup(): Promise<string | null> {
   await requireAdmin();
   const { error } = await createServiceClient().from("seat_assignments").select("seat_index").limit(1);
   return error ? error.message : null;
+}
+
+// Replaces an event's tables with the ceremony's rows of chairs (any seating on the old tables is cleared).
+export async function createCeremonyRows(
+  eventId: string
+): Promise<{ ok: true; tables: SeatingTable[] } | { ok: false; error: string }> {
+  await requireAdmin();
+  const supabase = createServiceClient();
+  const { error: delError } = await supabase.from("seating_tables").delete().eq("event_id", eventId);
+  if (delError) return { ok: false, error: delError.message };
+  const rows = Array.from({ length: CEREMONY_ROWS }, (_, i) => ({
+    event_id: eventId,
+    name: `Row ${i + 1}`,
+    shape: "rect" as const,
+    capacity: CEREMONY_ROW_SEATS,
+    ...ceremonyRowSpot(i),
+  }));
+  const { data, error } = await supabase.from("seating_tables").insert(rows).select("*").order("created_at", { ascending: true });
+  if (error) return { ok: false, error: error.message };
+  // Insert order is row order, but created_at can tie, so sort by the row number.
+  const tables = ((data ?? []) as SeatingTable[]).sort((a, b) => Number(a.name.slice(4)) - Number(b.name.slice(4)));
+  return { ok: true, tables };
 }

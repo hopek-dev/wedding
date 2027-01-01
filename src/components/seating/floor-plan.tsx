@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import type { PlanTable } from "@/lib/seating-plan";
+import { ceremonyRowSpot } from "@/lib/seating-layout";
 
 // The Mulberry House room, drawn to the venue's floor plan (2000 x 1500). Tables are positioned as
 // percentages of the room, so the layout scales with the screen. Everything else in the room is fixed.
@@ -36,10 +37,13 @@ export const isUnplaced = (p: Pos) => p.x === 50 && p.y === 50;
 // The spot for the nth table on the floor: the venue's spots first, then a tidy row along the bottom edge.
 // The venue plan is for the reception only; other events (the ceremony) get a plain room with tables in a grid
 // until their own layout is drawn.
-export const hasVenuePlan = (eventName: string) => /reception/i.test(eventName);
+export type RoomKind = "reception" | "ceremony" | "plain";
+export const roomKind = (eventName: string): RoomKind =>
+  /reception/i.test(eventName) ? "reception" : /ceremony/i.test(eventName) ? "ceremony" : "plain";
 
-export function defaultSpot(index: number, venue = true): Pos {
-  if (!venue) return { x: 14 + (index % 5) * 18, y: 16 + Math.floor(index / 5) * 26 };
+export function defaultSpot(index: number, kind: RoomKind = "reception"): Pos {
+  if (kind === "ceremony") return ceremonyRowSpot(index);
+  if (kind === "plain") return { x: 14 + (index % 5) * 18, y: 16 + Math.floor(index / 5) * 26 };
   if (index < VENUE_TABLE_SPOTS.length) return VENUE_TABLE_SPOTS[index];
   const k = index - VENUE_TABLE_SPOTS.length;
   return { x: 8 + (k % 10) * 9, y: 96 };
@@ -52,6 +56,7 @@ interface Block {
   w: number;
   h: number;
   dark?: boolean;
+  note?: boolean;
   rotate?: number;
 }
 const box = (label: string, x: number, y: number, w: number, h: number, extra: Partial<Block> = {}): Block => ({
@@ -72,6 +77,11 @@ const FIXED: Block[] = [
   box("Easel", 1860, 1255, 120, 40, { rotate: 30 }),
 ];
 
+const CEREMONY: Block[] = [
+  box("Registrar table", 840, 60, 320, 110),
+  box("We can reserve seating for you in these first 2 rows", 120, 290, 440, 120, { note: true }),
+];
+
 // Seat and table sizes in room units (the room is 2000 wide). Pills are the guest name tags on the chairs.
 export const SEAT_W = 52;
 export const SEAT_H = 24;
@@ -82,7 +92,7 @@ export function FloorPlan({
   plan,
   pos,
   zoom,
-  venue,
+  kind,
   editId,
   seatContent,
   onMove,
@@ -92,7 +102,7 @@ export function FloorPlan({
   plan: PlanTable[];
   pos: Record<string, Pos>;
   zoom: number;
-  venue: boolean;
+  kind: RoomKind;
   editId: string | null;
   seatContent: (t: PlanTable, s: number) => ReactNode;
   onMove: (id: string, p: Pos) => void;
@@ -116,10 +126,10 @@ export function FloorPlan({
   return (
     <div className="room-view">
       <div className="room" ref={roomRef} style={{ width: `${zoom * 100}%` }}>
-        {(venue ? FIXED : []).map((b, i) => (
+        {(kind === "reception" ? FIXED : kind === "ceremony" ? CEREMONY : []).map((b, i) => (
           <div
             key={i}
-            className={`room-block${b.dark ? " dark" : ""}`}
+            className={`room-block${b.dark ? " dark" : ""}${b.note ? " note" : ""}`}
             style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, transform: b.rotate ? `rotate(${b.rotate}deg)` : undefined }}
           >
             {b.label}
@@ -129,7 +139,9 @@ export function FloorPlan({
         {plan.map((t) => {
           const n = t.seats.length;
           const R = ringRadius(n);
-          const D = 2 * R + SEAT_W + 8;
+          const row = t.shape === "rect";
+          const D = row ? n * 58 + 6 : 2 * R + SEAT_W + 8;
+          const H = row ? SEAT_H + 26 : D;
           const p = pos[t.id] ?? { x: 50, y: 50 };
           const filled = t.seats.filter((x) => x !== null).length;
           const full = filled === n;
@@ -137,7 +149,7 @@ export function FloorPlan({
             <div
               key={t.id}
               className={`room-table${dragging === t.id ? " drag" : ""}${editId === t.id ? " editing" : ""}`}
-              style={{ left: `${p.x}%`, top: `${p.y}%`, width: unitsToCqw(D), height: unitsToCqw(D) }}
+              style={{ left: `${p.x}%`, top: `${p.y}%`, width: unitsToCqw(D), height: unitsToCqw(H) }}
               onPointerDown={(e) => {
                 // Guest name tags and seats have their own drag; only the tablecloth moves the table.
                 if ((e.target as Element).closest("[data-seat]")) return;
@@ -188,8 +200,8 @@ export function FloorPlan({
             >
               {t.seats.map((_, s) => {
                 const a = ((s + 0.5) * 2 * Math.PI) / n;
-                const cx = ((D / 2 + R * Math.sin(a)) / D) * 100;
-                const cy = ((D / 2 - R * Math.cos(a)) / D) * 100;
+                const cx = row ? ((3 + (s + 0.5) * 58) / D) * 100 : ((D / 2 + R * Math.sin(a)) / D) * 100;
+                const cy = row ? ((26 + SEAT_H / 2) / H) * 100 : ((D / 2 - R * Math.cos(a)) / D) * 100;
                 return (
                   <div
                     key={s}
@@ -204,9 +216,9 @@ export function FloorPlan({
                 );
               })}
               <div
-                className={`room-cloth${full ? " full" : ""}`}
+                className={`room-cloth${row ? " room-rowlabel" : ""}${full ? " full" : ""}`}
                 data-table={t.id}
-                style={{ width: `${(2 * (R - 33) / D) * 100}%`, height: `${(2 * (R - 33) / D) * 100}%` }}
+                style={row ? { height: `${(22 / H) * 100}%` } : { width: `${(2 * (R - 33) / D) * 100}%`, height: `${(2 * (R - 33) / D) * 100}%` }}
               >
                 <b>{t.name}</b>
                 <small>

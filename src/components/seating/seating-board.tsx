@@ -3,7 +3,7 @@
 import { Pencil } from "lucide-react";
 import { declinedEverywhere, statusTally } from "@/lib/party";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { createTable, deleteAllTables, deleteTable, saveEventSeating, updateTable } from "@/app/actions/seating";
+import { createCeremonyRows, createTable, deleteAllTables, deleteTable, saveEventSeating, updateTable } from "@/app/actions/seating";
 import { SEATING_SETUP_SQL } from "@/lib/seating-setup-sql";
 import type { Guest, GuestRsvp, SeatAssignment, SeatingTable, WeddingEvent } from "@/lib/supabase/types";
 import {
@@ -22,7 +22,7 @@ import {
   type PlanGuest,
   type PlanTable,
 } from "@/lib/seating-plan";
-import { FloorPlan, defaultSpot, hasVenuePlan, isUnplaced, type Pos } from "./floor-plan";
+import { FloorPlan, defaultSpot, isUnplaced, roomKind, type Pos } from "./floor-plan";
 import { fraunces, instrumentSans } from "./fonts";
 import "./seating.css";
 
@@ -171,8 +171,37 @@ function ConfirmButton({
   );
 }
 
+// Guests who declined, or were never invited to an event, can't hold a seat at it: clear any left over.
+function cleanPlans(plans: Record<string, PlanTable[]>, rsvps: GuestRsvp[]) {
+  const allowed = new Map<string, Set<string>>();
+  for (const r of rsvps) {
+    if (r.status !== "invited" && r.status !== "confirmed") continue;
+    if (!allowed.has(r.event_id)) allowed.set(r.event_id, new Set());
+    allowed.get(r.event_id)!.add(r.guest_id);
+  }
+  const out: Record<string, PlanTable[]> = {};
+  const dirty: string[] = [];
+  for (const [eid, tables] of Object.entries(plans)) {
+    const ok = allowed.get(eid) ?? new Set<string>();
+    let changed = false;
+    const cleaned = tables.map((t) => ({
+      ...t,
+      seats: t.seats.map((g) => {
+        if (g !== null && !ok.has(g)) {
+          changed = true;
+          return null;
+        }
+        return g;
+      }),
+    }));
+    out[eid] = changed ? cleaned : tables;
+    if (changed) dirty.push(eid);
+  }
+  return { plans: out, dirty };
+}
+
 export function SeatingBoard({
-  events,
+  events: allEvents,
   guests,
   rsvps,
   initialTables,
@@ -186,18 +215,20 @@ export function SeatingBoard({
   initialAssignments: SeatAssignment[];
   setupProblem: string | null;
 }) {
+  // The evening party has no seating plan.
+  const events = useMemo(() => allEvents.filter((e) => !/evening/i.test(e.name)), [allEvents]);
   const planGuests = useMemo(() => buildPlanGuests(guests), [guests]);
   const nameOf = useCallback((id: string) => planGuests.get(id)?.name ?? "Guest", [planGuests]);
 
   const [eventId, setEventId] = useState(events[0]?.id ?? "");
-  const [plans, setPlans] = useState(() => buildPlans(initialTables, initialAssignments));
+  const [cleanup] = useState(() => cleanPlans(buildPlans(initialTables, initialAssignments), rsvps));
+  const [plans, setPlans] = useState(cleanup.plans);
   const [defSeats, setDefSeats] = useState(DEFAULT_SEATS);
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [toastMsg, setToastMsg] = useState("");
   const [copyText, setCopyText] = useState<string | null>(null);
   const [trayOpen, setTrayOpen] = useState(true);
-  const [showAll, setShowAll] = useState<boolean | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [zoom, setZoom] = useState(2);
   const [full, setFull] = useState(false);
@@ -209,8 +240,8 @@ export function SeatingBoard({
     for (const t of initialTables) {
       const i = (seen[t.event_id] = (seen[t.event_id] ?? -1) + 1);
       const p = { x: Number(t.x), y: Number(t.y) };
-      const venue = hasVenuePlan(events.find((e) => e.id === t.event_id)?.name ?? "");
-      out[t.id] = isUnplaced(p) ? defaultSpot(i, venue) : p;
+      const kind = roomKind(events.find((e) => e.id === t.event_id)?.name ?? "");
+      out[t.id] = isUnplaced(p) ? defaultSpot(i, kind) : p;
     }
     return out;
   });
@@ -278,6 +309,12 @@ export function SeatingBoard({
     };
   }, [full]);
 
+  // Save the plans that had to be cleaned of guests who can't hold a seat (see cleanPlans).
+  useEffect(() => {
+    for (const eid of cleanup.dirty) enqueue(() => saveEventSeating(eid, seatRows(cleanup.plans[eid])));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Save the venue's default spots for tables that were never placed, once.
   useEffect(() => {
     for (const t of initialTables) {
@@ -292,21 +329,13 @@ export function SeatingBoard({
   // ----- guests for the current event -----
   const statusOf = (guestId: string) =>
     rsvps.find((r) => r.guest_id === guestId && r.event_id === eventId)?.status ?? "not_invited";
-  const anyInvited = guests.some((g) => ["invited", "confirmed"].includes(statusOf(g.id)));
-  const everyone = showAll ?? !anyInvited;
   const seatedIds = new Set(plan.flatMap((t) => t.seats.filter((x): x is string => x !== null)));
-  const eligible = guests.filter((g) => {
-    const s = statusOf(g.id);
-    return seatedIds.has(g.id) || (s !== "declined" && (everyone || s === "invited" || s === "confirmed"));
-  });
-  // How everyone has answered for this event (seated or not), for the counts and the "Declined" list.
+  // Only guests invited to this event who haven't declined can be seated; everyone else is left out entirely.
+  const eligible = guests.filter((g) => ["invited", "confirmed"].includes(statusOf(g.id)));
+  // How everyone has answered for this event, for the counts.
   // The same headcount as the rest of the planner: +1s not named yet follow their host (they can't be seated until named).
   const tally = statusTally(guests, statusOf, declinedEverywhere(rsvps));
   const answered = { confirmed: tally.confirmed, invited: tally.awaiting, declined: tally.declined };
-  const declinedUnseated = guests
-    .filter((g) => statusOf(g.id) === "declined" && !seatedIds.has(g.id))
-    .map((g) => planGuests.get(g.id)!)
-    .sort((a, b) => a.name.localeCompare(b.name));
   const q = query.trim().toLowerCase();
   const unseated = eligible
     .filter((g) => !seatedIds.has(g.id))
@@ -315,6 +344,8 @@ export function SeatingBoard({
   const shown = q ? unseated.filter((g) => g.name.toLowerCase().includes(q)) : unseated;
   const capTotal = plan.reduce((a, t) => a + t.seats.length, 0);
   const uniform = plan.length > 0 && plan.every((t) => t.seats.length === plan[0].seats.length) ? plan[0].seats.length : null;
+  const kind = roomKind(events.find((e) => e.id === eventId)?.name ?? "");
+  const hasRows = plan.some((t) => t.shape === "rect");
   const editTable = plan.find((t) => t.id === editId) ?? null;
   const selLoc = selected !== null ? locate(plan, selected) : null;
 
@@ -350,17 +381,37 @@ export function SeatingBoard({
     [commit, enqueue, toast]
   );
 
+  async function setUpRows() {
+    const res = await createCeremonyRows(eventId);
+    if (!res.ok) {
+      toast(res.error || "Couldn't set up the rows.");
+      return;
+    }
+    const built = buildPlans(res.tables, []);
+    const next = built[eventId] ?? [];
+    setPos((p) => ({ ...p, ...Object.fromEntries(res.tables.map((t) => [t.id, { x: Number(t.x), y: Number(t.y) }])) }));
+    live.current.plan = next;
+    setPlans((p) => ({ ...p, [eventId]: next }));
+    setSelected(null);
+    setEditId(null);
+    toast("Ceremony rows set up: 20 rows of 5.");
+  }
+
   async function addTable() {
-    const nums = live.current.plan.map((t) => Number(t.name.match(/^Table (\d+)$/)?.[1] ?? 0));
-    const name = `Table ${Math.max(0, ...nums) + 1}`;
+    const rows = kind === "ceremony";
+    const word = rows ? "Row" : "Table";
+    const nums = live.current.plan.map((t) => Number(t.name.match(/^(?:Table|Row) (\d+)$/)?.[1] ?? 0));
+    const name = `${word} ${Math.max(0, ...nums) + 1}`;
+    const shape = rows ? "rect" : "round";
+    const cap = rows ? 5 : defSeats;
     try {
-      const created = await createTable({ event_id: eventId, name, shape: "round", capacity: defSeats, x: 50, y: 50 });
+      const created = await createTable({ event_id: eventId, name, shape, capacity: cap, x: 50, y: 50 });
       const base = live.current.plan;
-      const spot = defaultSpot(base.length, hasVenuePlan(events.find((e) => e.id === eventId)?.name ?? ""));
+      const spot = defaultSpot(base.length, kind);
       setPos((p) => ({ ...p, [created.id]: spot }));
       enqueue(() => updateTable(created.id, spot));
-      commit([...base, { id: created.id, name, seats: emptySeats(defSeats) }], { saveSeats: false });
-      toast("Table added at the end.");
+      commit([...base, { id: created.id, name, seats: emptySeats(cap), shape }], { saveSeats: false });
+      toast(rows ? "Row added." : "Table added at the end.");
     } catch {
       toast("Couldn't add the table.");
     }
@@ -369,12 +420,13 @@ export function SeatingBoard({
   function resizeAll(n: number) {
     let lost = 0;
     const next = live.current.plan.map((t) => {
+      if (t.shape === "rect") return t;
       const r = resizeTable(t, n);
       lost += r.lost;
       return r.table;
     });
     commit(next);
-    for (const t of next) enqueue(() => updateTable(t.id, { capacity: n }));
+    for (const t of next) if (t.shape !== "rect") enqueue(() => updateTable(t.id, { capacity: n }));
     toast(`All tables set to ${n} seats.${lost ? ` ${lost} guest${lost > 1 ? "s" : ""} moved to unseated.` : ""}`);
   }
 
@@ -740,9 +792,6 @@ export function SeatingBoard({
           <span data-st="invited">
             <StatusBadge status="invited" /> <b>{answered.invited}</b> pending
           </span>
-          <span data-st="declined">
-            <StatusBadge status="declined" /> <b>{answered.declined}</b> declined
-          </span>
           <small>The mark on each guest shows their answer for this event.</small>
         </div>
 
@@ -780,12 +829,6 @@ export function SeatingBoard({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
-              {anyInvited && (
-                <label className="field" style={{ fontSize: 12 }}>
-                  <input type="checkbox" checked={everyone} onChange={(e) => setShowAll(e.target.checked)} />
-                  Include guests not yet invited
-                </label>
-              )}
             </div>
             <div id="sp-pool">
               {unseated.length === 0 ? (
@@ -810,24 +853,18 @@ export function SeatingBoard({
                 ))
               )}
             </div>
-            {declinedUnseated.length > 0 && (
-              <div className="declined-list">
-                <h3>
-                  Declined <span>{declinedUnseated.length}</span>
-                </h3>
-                {declinedUnseated.map((g) => (
-                  <div key={g.id} className="dec">
-                    <span className="nm">{g.name}</span>
-                    <StatusBadge status="declined" />
-                  </div>
-                ))}
-              </div>
-            )}
           </aside>
 
           <main className="room-col">
             <div className="room-bar">
               <span className="grow">Drag a guest onto a seat. Drag a table&rsquo;s cloth to move it; tap it to rename or resize.</span>
+              {kind === "ceremony" && !hasRows && (
+                <ConfirmButton
+                  label="Set up ceremony rows"
+                  armedLabel={plan.length ? "Replace current tables?" : "Set up 20 rows?"}
+                  onConfirm={setUpRows}
+                />
+              )}
               <button className="btn sm" type="button" onClick={() => setFull(!full)}>
                 {full ? "Exit full screen" : "Full screen"}
               </button>
@@ -846,7 +883,7 @@ export function SeatingBoard({
               plan={plan}
               pos={pos}
               zoom={zoom}
-              venue={hasVenuePlan(events.find((e) => e.id === eventId)?.name ?? "")}
+              kind={kind}
               editId={editId}
               seatContent={(t, s) => {
                 const id = t.seats[s];
@@ -869,7 +906,7 @@ export function SeatingBoard({
                   <NameEditor key={`${editTable.id}:${editTable.name}`} label="Table name" value={editTable.name} onCommit={(name) => api.rename(editTable.id, name)} />
                 </label>
                 <select value={editTable.seats.length} aria-label={`Seats at ${editTable.name}`} onChange={(e) => api.resize(editTable.id, +e.target.value)}>
-                  {SEAT_OPTIONS.map((o) => (
+                  {(editTable.shape === "rect" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : SEAT_OPTIONS).map((o) => (
                     <option key={o} value={o}>
                       {o} seats
                     </option>

@@ -8,7 +8,8 @@ export const SEAT_OPTIONS = Array.from({ length: MAX_SEATS - MIN_SEATS + 1 }, (_
 export interface PlanTable {
   id: string;
   name: string;
-  seats: (string | null)[]; // guest id per seat, clockwise from the top
+  seats: (string | null)[]; // guest id per seat, clockwise from the top (left to right for a row)
+  shape?: "round" | "rect"; // "rect" is a straight row of chairs, used for the ceremony
 }
 
 export interface PlanGuest {
@@ -70,7 +71,7 @@ export function buildPlans(tables: SeatingTable[], assignments: SeatAssignment[]
         seats[a.seat_index] = a.guest_id;
       }
     }
-    (plans[t.event_id] ??= []).push({ id: t.id, name: t.name, seats });
+    (plans[t.event_id] ??= []).push({ id: t.id, name: t.name, seats, shape: t.shape });
   }
   return plans;
 }
