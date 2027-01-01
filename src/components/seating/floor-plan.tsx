@@ -135,7 +135,7 @@ export function FloorPlan({
             {b.label}
           </div>
         ))}
-        {plan.length === 0 && <div className="no-tables">No tables for this event yet. Press &ldquo;+ Add table&rdquo;.</div>}
+        {plan.length === 0 && <div className="no-tables">{kind === "ceremony" ? "No rows yet. Press \u201cSet up ceremony rows\u201d above." : "No tables for this event yet. Press \u201c+ Add table\u201d."}</div>}
         {plan.map((t) => {
           const n = t.seats.length;
           const R = ringRadius(n);

@@ -118,6 +118,8 @@ export function place(
 export function autoSeat(tables: PlanTable[], guests: PlanGuest[]): PlanTable[] {
   const ts = tables.map((t) => ({ ...t, seats: emptySeats(t.seats.length) }));
   if (ts.length === 0) return ts;
+  // Rows of chairs (the ceremony) fill from the front, each family together in one row where it fits.
+  const rows = ts.every((t) => t.shape === "rect");
   const famCount = new Map<string, number>();
   for (const g of guests) if (g.fam) famCount.set(g.fam, (famCount.get(g.fam) ?? 0) + 1);
   const groups = new Map<string, string[]>();
@@ -131,7 +133,12 @@ export function autoSeat(tables: PlanTable[], guests: PlanGuest[]): PlanTable[] 
     const rest = ids.slice();
     while (rest.length) {
       let best = ts[0];
-      for (const t of ts) if (free(t) > free(best)) best = t;
+      if (rows) {
+        // The frontmost row with room for the whole family; failing that, the frontmost row with any space.
+        best = ts.find((t) => free(t) >= rest.length) ?? ts.find((t) => free(t) > 0) ?? ts[0];
+      } else {
+        for (const t of ts) if (free(t) > free(best)) best = t;
+      }
       const f = free(best);
       if (!f) break;
       for (const id of rest.splice(0, Math.min(f, rest.length))) best.seats[best.seats.indexOf(null)] = id;

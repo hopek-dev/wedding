@@ -345,6 +345,8 @@ export function SeatingBoard({
   const capTotal = plan.reduce((a, t) => a + t.seats.length, 0);
   const uniform = plan.length > 0 && plan.every((t) => t.seats.length === plan[0].seats.length) ? plan[0].seats.length : null;
   const kind = roomKind(events.find((e) => e.id === eventId)?.name ?? "");
+  const unit = kind === "ceremony" ? "row" : "table";
+  const eventName = events.find((e) => e.id === eventId)?.name ?? "this event";
   const hasRows = plan.some((t) => t.shape === "rect");
   const editTable = plan.find((t) => t.id === editId) ?? null;
   const selLoc = selected !== null ? locate(plan, selected) : null;
@@ -674,15 +676,17 @@ export function SeatingBoard({
           <div className="title">
             <h1>Guest Seating Plan</h1>
             <p>
-              Drag a guest onto any seat to move or swap, including seats on the same table. Or tap a guest, then tap a
+              Drag a guest onto any seat to move or swap, including seats in the same {unit}. Or tap a guest, then tap a
               seat.
               <span className="hide-sm">
                 {" "}
-                Drop on a table for its next free seat, or on the Unseated list to remove a guest.
+                Drop on a {unit} for its next free seat, or on the Unseated list to remove a guest.
               </span>
             </p>
           </div>
           <div className="tools">
+            {kind !== "ceremony" && (
+              <>
             <label className="field">
               All tables
               <select
@@ -709,18 +713,20 @@ export function SeatingBoard({
                 ))}
               </select>
             </label>
+              </>
+            )}
             <button className="btn primary" type="button" onClick={addTable}>
-              + Add table
+              + Add {unit}
             </button>
             <ConfirmButton
               label="Auto-seat by family"
-              armedLabel="Replace seating?"
+              armedLabel={`Replace ${eventName} seating?`}
               disabled={plan.length === 0}
               onConfirm={() => {
                 const pool = eligible.map((g) => planGuests.get(g.id)!);
                 commit(autoSeat(live.current.plan, pool));
                 setSelected(null);
-                toast("Guests grouped by family across the tables.");
+                toast(kind === "ceremony" ? "Guests seated by family, front rows first." : "Guests grouped by family across the tables.");
               }}
             />
             <ConfirmButton
@@ -733,13 +739,13 @@ export function SeatingBoard({
             />
             <ConfirmButton
               label="Clear all"
-              armedLabel="Delete all tables?"
+              armedLabel={`Delete all ${unit}s?`}
               disabled={plan.length === 0}
               onConfirm={() => {
                 commit([], { saveSeats: false });
                 enqueue(() => deleteAllTables(live.current.eventId));
                 setSelected(null);
-                toast("All tables and seating cleared for this event.");
+                toast(`All ${unit}s and seating cleared for this event.`);
               }}
             />
             <button className="btn" type="button" onClick={copy}>
@@ -778,7 +784,8 @@ export function SeatingBoard({
             <b>{unseated.length}</b>unseated
           </span>
           <span>
-            <b>{plan.length}</b>tables
+            <b>{plan.length}</b>
+            {unit}s
           </span>
           <span>
             <b>{Math.max(0, capTotal - seatedIds.size)}</b>open seats of {capTotal}
@@ -800,7 +807,7 @@ export function SeatingBoard({
             <>
               <span>
                 <b>{selectedGuest.name}</b>
-                {selLoc ? ` at ${selLoc.t.name}, seat ${selLoc.s + 1}` : " is unseated"}. Click a seat or table to move.
+                {selLoc ? ` at ${selLoc.t.name}, seat ${selLoc.s + 1}` : " is unseated"}. Click a seat or {unit} to move.
                 {selLoc ? " Click the unseated list to remove." : ""}
               </span>
               <button className="btn sm" type="button" onClick={() => setSelected(null)}>
@@ -857,11 +864,13 @@ export function SeatingBoard({
 
           <main className="room-col">
             <div className="room-bar">
-              <span className="grow">Drag a guest onto a seat. Drag a table&rsquo;s cloth to move it; tap it to rename or resize.</span>
+              <span className="grow">{kind === "ceremony"
+                ? "Drag a guest onto a seat. Drag a row\u2019s name bar to move it; tap it to rename or resize."
+                : "Drag a guest onto a seat. Drag a table\u2019s cloth to move it; tap it to rename or resize."}</span>
               {kind === "ceremony" && !hasRows && (
                 <ConfirmButton
                   label="Set up ceremony rows"
-                  armedLabel={plan.length ? "Replace current tables?" : "Set up 20 rows?"}
+                  armedLabel={plan.length ? "Replace current tables with rows?" : "Set up 20 rows?"}
                   onConfirm={setUpRows}
                 />
               )}
@@ -903,7 +912,7 @@ export function SeatingBoard({
               <div className="tbar room-edit">
                 <label className="name-field">
                   <Pencil size={13} aria-hidden />
-                  <NameEditor key={`${editTable.id}:${editTable.name}`} label="Table name" value={editTable.name} onCommit={(name) => api.rename(editTable.id, name)} />
+                  <NameEditor key={`${editTable.id}:${editTable.name}`} label={`${editTable.shape === "rect" ? "Row" : "Table"} name`} value={editTable.name} onCommit={(name) => api.rename(editTable.id, name)} />
                 </label>
                 <select value={editTable.seats.length} aria-label={`Seats at ${editTable.name}`} onChange={(e) => api.resize(editTable.id, +e.target.value)}>
                   {(editTable.shape === "rect" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : SEAT_OPTIONS).map((o) => (
